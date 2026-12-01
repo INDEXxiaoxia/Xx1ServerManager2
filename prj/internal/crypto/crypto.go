@@ -9,12 +9,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"sync"
 
 	"golang.org/x/crypto/pbkdf2"
 )
 
 // CryptoManager 加密管理器，负责主密码派生与服务器密码加解密
 type CryptoManager struct {
+	mu        sync.RWMutex
 	masterKey []byte
 }
 
@@ -50,6 +52,8 @@ func (c *CryptoManager) GenerateMachineSeed() (string, error) {
 // 用途只是"避免明文落盘"，不等同于主密码的加密强度；
 // 一旦用户设置了主密码，会改用主密钥重新加密。
 func (c *CryptoManager) DeriveMachineKey(seed string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	seedBytes, err := base64.StdEncoding.DecodeString(seed)
 	if err != nil {
 		seedBytes = []byte(seed)
@@ -63,6 +67,8 @@ func (c *CryptoManager) DeriveMachineKey(seed string) error {
 
 // ClearKey 清除内存中的密钥（锁定）：此后无法解密密码，直到再次解锁
 func (c *CryptoManager) ClearKey() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.masterKey = nil
 }
 
@@ -83,6 +89,8 @@ func (c *CryptoManager) VerifyMasterPassword(password, storedHash, salt string) 
 
 // SetMasterPassword 设置主密码并派生密钥
 func (c *CryptoManager) SetMasterPassword(password, salt string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	saltBytes, err := base64.StdEncoding.DecodeString(salt)
 	if err != nil {
 		return err
@@ -93,11 +101,15 @@ func (c *CryptoManager) SetMasterPassword(password, salt string) error {
 
 // HasMasterKey 是否已设置主密钥
 func (c *CryptoManager) HasMasterKey() bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return c.masterKey != nil
 }
 
 // EncryptPassword 加密密码，返回 base64(IV+密文)，PKCS7 填充
 func (c *CryptoManager) EncryptPassword(plain string) (string, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	if c.masterKey == nil {
 		return "", errors.New("主密钥未设置")
 	}
@@ -124,6 +136,8 @@ func (c *CryptoManager) EncryptPassword(plain string) (string, error) {
 
 // DecryptPassword 解密密码
 func (c *CryptoManager) DecryptPassword(enc string) (string, error) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	if c.masterKey == nil {
 		return "", errors.New("主密钥未设置")
 	}

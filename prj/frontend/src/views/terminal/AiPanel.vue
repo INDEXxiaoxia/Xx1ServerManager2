@@ -1,6 +1,7 @@
 <script setup>
 import {h, ref, reactive, computed, watch, onMounted, onActivated, onBeforeUnmount, nextTick} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api, events} from '@/api'
 import {writeClipboard} from '@/utils/clipboard'
 import {renderMarkdown} from '@/utils/markdown-lite'
@@ -216,7 +217,7 @@ async function setMode(v) {
     if (!(await confirmDanger())) return
   } else if (v === 'exec') {
     try {
-      await ElMessageBox.confirm(
+      await modal.confirm(
         h('div', [
           h('p', ['直接执行模式下，AI 给出的命令会', h('strong', '在当前终端里自动执行'), '（每次一条，执行完停下并把结果回读给 AI）。']),
           h('p', '命令可能修改或删除服务器上的内容，建议先在测试服务器上确认效果。')
@@ -241,7 +242,7 @@ function setCtx(v) {
 // 完全接管的危险确认
 async function confirmDanger() {
   try {
-    await ElMessageBox.confirm(
+    await modal.confirm(
       '完全接管模式下，AI 会在服务器上自动连续执行命令，包括安装、删除、重启等有风险的操作，' +
       '且不会逐条征求你的同意。\n\n' +
       '⚠️ 请仅在测试服务器上使用，不要在任何业务服务器上使用；出问题本软件无法回退。\n\n' +
@@ -578,7 +579,7 @@ onActivated(() => {
       </div>
     </div>
 
-    <el-dialog v-model="previewVisible" title="将发送给 AI 的终端内容" width="720px" append-to-body>
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="previewVisible" title="将发送给 AI 的终端内容" width="720px" append-to-body>
       <pre class="mono ai-preview">{{ previewText }}</pre>
       <template #footer>
         <el-button @click="previewVisible = false">关闭</el-button>

@@ -86,6 +86,7 @@ export const api = {
   chmodRemote: (serverId, path, mode) => App.ChmodRemote(serverId, path, mode),
   uploadToServer: (serverId, localPath, remotePath) => App.UploadToServer(serverId, localPath, remotePath),
   downloadFromServer: (serverId, remotePath, localPath) => App.DownloadFromServer(serverId, remotePath, localPath),
+  selectUploadPaths: directory => asArray(App.SelectUploadPaths(directory)),
   selectLocalFile: () => App.SelectLocalFile(),
   selectLocalSavePath: (defaultName) => App.SelectLocalSavePath(defaultName),
 

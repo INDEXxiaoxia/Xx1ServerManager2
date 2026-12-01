@@ -1,13 +1,95 @@
 export namespace main {
 	
+	export class AlertChannel {
+	    ID: string;
+	    Name: string;
+	    Kind: string;
+	    Address: string;
+	    User: string;
+	    Secret: string;
+	    Recipient: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new AlertChannel(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.Name = source["Name"];
+	        this.Kind = source["Kind"];
+	        this.Address = source["Address"];
+	        this.User = source["User"];
+	        this.Secret = source["Secret"];
+	        this.Recipient = source["Recipient"];
+	    }
+	}
+	export class AlertOptions {
+	    WidgetSize: string;
+	    Interval: number;
+	    Quiet: number;
+	    Retry: boolean;
+	    Widget: boolean;
+	    Custom: boolean;
+	    NormalImage: string;
+	    AlarmImage: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new AlertOptions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.WidgetSize = source["WidgetSize"];
+	        this.Interval = source["Interval"];
+	        this.Quiet = source["Quiet"];
+	        this.Retry = source["Retry"];
+	        this.Widget = source["Widget"];
+	        this.Custom = source["Custom"];
+	        this.NormalImage = source["NormalImage"];
+	        this.AlarmImage = source["AlarmImage"];
+	    }
+	}
+	export class AlertRule {
+	    ID: string;
+	    Name: string;
+	    Kind: string;
+	    Metric: string;
+	    Target: string;
+	    Servers: string[];
+	    Mounts: string[];
+	    Channels: string[];
+	    Threshold: number;
+	    Count: number;
+	    Enabled: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new AlertRule(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.Name = source["Name"];
+	        this.Kind = source["Kind"];
+	        this.Metric = source["Metric"];
+	        this.Target = source["Target"];
+	        this.Servers = source["Servers"];
+	        this.Mounts = source["Mounts"];
+	        this.Channels = source["Channels"];
+	        this.Threshold = source["Threshold"];
+	        this.Count = source["Count"];
+	        this.Enabled = source["Enabled"];
+	    }
+	}
 	export class BackgroundPreview {
 	    name: string;
 	    data: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new BackgroundPreview(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -18,11 +100,11 @@ export namespace main {
 	    local: string;
 	    relative: string;
 	    directory: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new UploadEntry(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.local = source["local"];
@@ -33,17 +115,17 @@ export namespace main {
 	export class DropListing {
 	    count: number;
 	    items: UploadEntry[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DropListing(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.count = source["count"];
 	        this.items = this.convertValues(source["items"], UploadEntry);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>监测报警</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+        overflow: hidden;
+        font:
+          14px 'Microsoft YaHei UI',
+          sans-serif;
+        user-select: none;
+      }
+      main {
+        --face: #f4f9ff;
+        --ink: #213b59;
+        --edge: #8bb7e3;
+        --art: #77c2ff;
+        --art2: #e7f7ff;
+        --state: #248561;
+        color: var(--ink);
+        --wails-draggable: drag;
+      }
+      main[data-theme='dark'] {
+        --face: #202541;
+        --ink: #eff0ff;
+        --edge: #737aba;
+        --art: #7459f5;
+        --art2: #161936;
+      }
+      main[data-theme='cyber'] {
+        --face: #082735;
+        --ink: #bbfbff;
+        --edge: #29d5e0;
+        --art: #12e9ed;
+        --art2: #053042;
+      }
+      main[data-theme='sakura'] {
+        --face: #fff3fc;
+        --ink: #5c395c;
+        --edge: #c194cb;
+        --art: #e6c8e8;
+        --art2: #fff6f2;
+      }
+      main[data-alert='true'] {
+        --edge: color-mix(in srgb, var(--art) 40%, #ff847f);
+        --state: #cf4e51;
+      }
+      main {
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px 0 0;
+        overflow: hidden;
+        background: var(--face);
+        border: 1.5px solid var(--edge);
+        border-radius: 12px;
+        cursor: grab;
+      }
+      main:active { cursor: grabbing; }
+      .frame { flex: 0 0 66px; align-self: stretch; border-right: 1px solid var(--edge); }
+      .art {
+        width: 100%;
+        height: 100%;
+        background:
+          repeating-radial-gradient(
+            ellipse at 85% 20%,
+            transparent 0 8px,
+            var(--art) 9px,
+            transparent 12px
+          ),
+          linear-gradient(135deg, var(--art2), var(--art));
+        overflow: hidden;
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        display:block;
+        object-fit: contain;
+        background: var(--face);
+      }
+      .art img[hidden] {display:none}
+      .bar { display:flex; align-items:center; gap:9px; flex:1; min-width:0; }
+      .icon { color:var(--state); font-size:15px; }
+      .copy {
+        min-width: 0;
+        flex: 1;
+      }
+      .copy > * {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .copy strong {
+        font-size: 16px;
+      }
+      .copy small {
+        font-size: 12px;
+        opacity: 0.8;
+        margin-top: 3px;
+      }
+      b {
+        font-size: 12px;
+        color: var(--state);
+      }
+      .stamp {display:none}
+      @media (max-width:310px) {
+        main {gap:8px; padding-right:8px; border-radius:9px}
+        .frame {flex-basis:52px}
+        .bar {gap:5px}
+        .copy strong {font-size:14px}
+        .copy small {font-size:11px;margin-top:2px}
+        .icon {font-size:13px}
+      }
+      @media (min-width:410px) {
+        main {gap:14px; padding-right:16px; border-radius:15px}
+        .frame {flex-basis:82px}
+        .copy strong {font-size:18px;line-height:1.25}
+        .copy small {font-size:13px;margin-top:3px}
+        .stamp:not(:empty) {display:block;font-size:10px;letter-spacing:.04em;opacity:.75;margin-bottom:3px}
+        .bar {gap:10px}
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="frame">
+        <div class="art"><img draggable="false" hidden /></div>
+      </div>
+      <div class="bar">
+        <span class="icon">✓</span>
+        <div class="copy"><span class="stamp"></span><strong>监测报警</strong><small></small></div>
+        <b></b>
+      </div>
+    </main>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        idle = ['巡检正常，一切平稳', '监测中，暂无告警', '守候中，运行平稳']
+      let key = '',
+        start = Date.now()
+      async function render() {
+        try {
+          const d = await (
+              await fetch('/state.json', { cache: 'no-store' })
+            ).json(),
+            items = d.Items || [],
+            alarm = items.length > 0,
+            k = items.map((i) => i.Server + i.Message).join('\n')
+          if (k !== key) {
+            key = k
+            start = Date.now()
+          }
+          const n = Math.floor((Date.now() - start) / 6500),
+            i = n % (items.length || 1),
+            row = items[i],
+            img = alarm ? d.Alarm : d.Normal,
+            src =
+              img ||
+              (d.Theme === 'sakura'
+                ? alarm
+                  ? 'panic.webp'
+                  : 'normal.webp'
+                : '')
+          $('main').dataset.theme = d.Theme || 'light'
+          $('main').dataset.alert = alarm
+          const pic = $('img')
+          pic.hidden = !src
+          if (src && pic.getAttribute('src') !== src) pic.src = src
+          $('.icon').textContent = alarm ? '⚠' : '✓'
+          $('strong').textContent = alarm
+            ? row.Message
+            : d.Rules
+              ? idle[n % idle.length]
+              : d.TotalRules ? '暂无启用的规则' : '请先创建报警规则'
+          $('small').textContent = alarm
+            ? [row.Server, row.Rule].filter(Boolean).join(' · ')
+            : '监测报警 · ' + (d.Rules || 0) + ' 条规则'
+          const at = alarm ? new Date(row.At) : null
+          $('.stamp').textContent = alarm && at && !Number.isNaN(at.getTime()) ? '告警 · ' + at.toLocaleTimeString('zh-CN',{hour12:false}) : ''
+          $('.bar').title = alarm ? row.Server + ' · ' + row.Message : ''
+          $('b').textContent =
+            items.length > 1 ? i + 1 + '/' + items.length : ''
+        } finally {
+          setTimeout(render, 1000)
+        }
+      }
+      render()
+    </script>
+  </body>
+</html>

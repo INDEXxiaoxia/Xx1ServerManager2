@@ -189,7 +189,8 @@ func (c *Client) execCommandOnce(command string, timeout int, useSudo bool, limi
 	}
 	defer sess.Close()
 
-	cmd := c.commandForOperation(command, useSudo)
+	cmd, input := c.commandForOperation(command, useSudo)
+	sess.Stdin = input
 
 	if timeout > 0 {
 		done := make(chan struct{})
@@ -214,30 +215,6 @@ func (c *Client) execCommandOnce(command string, timeout int, useSudo bool, limi
 		return -1, stdout.String(), err.Error()
 	}
 	return 0, stdout.String(), cleanSudoErr(stderr.String(), c.Username)
-}
-
-// buildSudoCommand 把每条命令包成 `echo '密码' | sudo -S 命令`。
-// 逐行处理，因此传入的多行脚本每一行都必须自身完整（不能跨行写 if/for/heredoc）。
-// 密码里的单引号必须先转义，否则密码含 ' 时整条命令都会被 shell 拆坏。
-func buildSudoCommand(command, password string) string {
-	quoted := "'" + strings.ReplaceAll(password, "'", `'\''`) + "'"
-	lines := strings.Split(command, "\n")
-	var out []string
-	for _, line := range lines {
-		l := strings.TrimSpace(line)
-		if l == "" || strings.HasPrefix(l, "#") {
-			if l != "" {
-				out = append(out, l)
-			}
-			continue
-		}
-		if strings.HasPrefix(l, "sudo ") {
-			out = append(out, fmt.Sprintf("echo %s | sudo -S %s", quoted, strings.TrimPrefix(l, "sudo ")))
-		} else {
-			out = append(out, fmt.Sprintf("echo %s | sudo -S %s", quoted, l))
-		}
-	}
-	return strings.Join(out, "\n")
 }
 
 func cleanSudoErr(stderr, username string) string {
@@ -972,6 +949,7 @@ func (c *Client) GetSystemStats() map[string]any {
 	time.Sleep(150 * time.Millisecond)
 	_, cpu2, _ := c.ExecCommand("cat /proc/stat | grep '^cpu '", 10, false)
 	if v, ok := calcCPU(cpu1, cpu2); ok {
+		stats["cpuSampleOK"] = true
 		stats["cpuUsage"] = v
 	}
 
@@ -1403,14 +1381,6 @@ func IsPermissionError(s string) bool {
 	}
 	return false
 }
-func (c *Client) commandFor(command string) string {
-	c.refreshRoot()
-	if c.DefaultRoot && c.Username != "root" {
-		return buildSudoCommand("sh -c "+shellQuote(command), c.SudoPassword)
-	}
-	return command
-}
-
 func (c *Client) refreshRoot() {
 	if c.RefreshRoot == nil {
 		return
@@ -1424,14 +1394,17 @@ func (c *Client) refreshRoot() {
 	c.SudoPassword = pw
 }
 
-func (c *Client) commandForOperation(command string, useSudo bool) string {
-	cmd := c.commandFor(command)
-	if useSudo && !c.DefaultRoot && c.Username != "root" {
-		password := c.SudoPassword
-		if password == "" {
-			password = c.Password
-		}
-		return buildSudoCommand("sh -c "+shellQuote(command), password)
+func (c *Client) commandForOperation(command string, useSudo bool) (string, io.Reader) {
+	c.refreshRoot()
+	if c.Username == "root" || !(useSudo || c.DefaultRoot) {
+		return command, nil
 	}
-	return cmd
+	password := c.SudoPassword
+	if password == "" {
+		password = c.Password
+	}
+	// With cached sudo credentials the password may remain unread. Disconnect the
+	// script's stdin before executing it, including when the command reads stdin.
+	script := "exec </dev/null\n" + command
+	return "sudo -S -p '' -- sh -c " + shellQuote(script), strings.NewReader(password + "\n")
 }

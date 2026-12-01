@@ -30,6 +30,14 @@ export function AITerminalSnapshot(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['AITerminalSnapshot'](arg1, arg2, arg3, arg4);
 }
 
+export function AlertDashboard() {
+  return window['go']['main']['App']['AlertDashboard']();
+}
+
+export function AlertTargets(arg1, arg2) {
+  return window['go']['main']['App']['AlertTargets'](arg1, arg2);
+}
+
 export function AssignGroupServers(arg1, arg2) {
   return window['go']['main']['App']['AssignGroupServers'](arg1, arg2);
 }
@@ -50,8 +58,16 @@ export function ChmodRemote(arg1, arg2, arg3) {
   return window['go']['main']['App']['ChmodRemote'](arg1, arg2, arg3);
 }
 
+export function ChooseAlertWidgetImage() {
+  return window['go']['main']['App']['ChooseAlertWidgetImage']();
+}
+
 export function ChooseBackgroundImage() {
   return window['go']['main']['App']['ChooseBackgroundImage']();
+}
+
+export function ClearAlertLogs() {
+  return window['go']['main']['App']['ClearAlertLogs']();
 }
 
 export function CloseFileClients() {
@@ -60,6 +76,14 @@ export function CloseFileClients() {
 
 export function ConvertSavedBackground(arg1, arg2) {
   return window['go']['main']['App']['ConvertSavedBackground'](arg1, arg2);
+}
+
+export function DeleteAlertChannel(arg1) {
+  return window['go']['main']['App']['DeleteAlertChannel'](arg1);
+}
+
+export function DeleteAlertRule(arg1) {
+  return window['go']['main']['App']['DeleteAlertRule'](arg1);
 }
 
 export function DeleteGroup(arg1) {
@@ -262,12 +286,28 @@ export function ResolveRootRequest(arg1, arg2, arg3) {
   return window['go']['main']['App']['ResolveRootRequest'](arg1, arg2, arg3);
 }
 
+export function RunAlertRule(arg1) {
+  return window['go']['main']['App']['RunAlertRule'](arg1);
+}
+
 export function RunRemoteCommand(arg1, arg2, arg3) {
   return window['go']['main']['App']['RunRemoteCommand'](arg1, arg2, arg3);
 }
 
 export function SaveAISettings(arg1) {
   return window['go']['main']['App']['SaveAISettings'](arg1);
+}
+
+export function SaveAlertChannel(arg1) {
+  return window['go']['main']['App']['SaveAlertChannel'](arg1);
+}
+
+export function SaveAlertOptions(arg1) {
+  return window['go']['main']['App']['SaveAlertOptions'](arg1);
+}
+
+export function SaveAlertRule(arg1) {
+  return window['go']['main']['App']['SaveAlertRule'](arg1);
 }
 
 export function SaveContainerLogs(arg1, arg2, arg3, arg4) {
@@ -310,8 +350,24 @@ export function SelectUploadDirectory() {
   return window['go']['main']['App']['SelectUploadDirectory']();
 }
 
+export function SelectUploadPaths(arg1) {
+  return window['go']['main']['App']['SelectUploadPaths'](arg1);
+}
+
 export function ServiceAction(arg1, arg2, arg3) {
   return window['go']['main']['App']['ServiceAction'](arg1, arg2, arg3);
+}
+
+export function SetAlertTheme(arg1) {
+  return window['go']['main']['App']['SetAlertTheme'](arg1);
+}
+
+export function SetAlertWidgetAppearance(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SetAlertWidgetAppearance'](arg1, arg2, arg3, arg4);
+}
+
+export function SetAlertWidgetVisible(arg1) {
+  return window['go']['main']['App']['SetAlertWidgetVisible'](arg1);
 }
 
 export function SetMasterPassword(arg1) {
@@ -380,6 +436,10 @@ export function TerminalWriteMany(arg1, arg2) {
 
 export function TestAIConnection() {
   return window['go']['main']['App']['TestAIConnection']();
+}
+
+export function TestAlertChannel(arg1) {
+  return window['go']['main']['App']['TestAlertChannel'](arg1);
 }
 
 export function TestServerConfig(arg1) {

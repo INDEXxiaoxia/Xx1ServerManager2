@@ -1181,7 +1181,7 @@ function onGlobalKeydown(ev) {
       </div>
     </div>
 
-    <el-dialog
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false"
       v-model="dialogVisible"
       title="选择服务器"
       width="min(630px,95vw)"

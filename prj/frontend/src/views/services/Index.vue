@@ -6,7 +6,8 @@ import {ordered, dragRow} from '@/utils/list-order'
 import GroupedServerSelect from "@/components/GroupedServerSelect.vue"
 import {ref, watch, onMounted} from 'vue'
 import {useRoute} from 'vue-router'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 
 const tab = ref('processes')
@@ -61,7 +62,7 @@ function stateType(srv) {
 async function action(row, act) {
   const label = {start: '启动', stop: '停止', restart: '重启', enable: '设置自启', disable: '取消自启'}[act]
   if (['stop'].includes(act)) {
-    await ElMessageBox.confirm(`确定${label}服务「${row.name}」吗？`, '提示', {type: 'warning'})
+    await modal.confirm(`确定${label}服务「${row.name}」吗？`, '提示', {type: 'warning'})
   }
   try {
     const r = await api.serviceAction(selectedId.value, row.name, act)
@@ -143,7 +144,7 @@ onMounted(async () => {
       </el-table>
     </div>
 
-    <el-dialog v-model="statusDialog" :title="`服务状态 - ${statusTitle}`" width="600px">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="statusDialog" :title="`服务状态 - ${statusTitle}`" width="600px">
       <pre class="mono status-text">{{ statusText || '（无输出）' }}</pre>
     </el-dialog>
   </div>

@@ -78,7 +78,7 @@ func (a *App) requestRoot(sv *models.Server) (string, error) {
 			return "", fmt.Errorf("提权验证失败: %s", msg)
 		}
 		a.permissionMu.Lock()
-		if a.locked {
+		if a.locked.Load() {
 			a.permissionMu.Unlock()
 			return "", fmt.Errorf("应用已锁定")
 		}

@@ -2,7 +2,8 @@
 import {ordered, dragRow} from '@/utils/list-order'
 
 import {ref, onMounted, onErrorCaptured} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 import PresetFormDialog from '@/components/PresetFormDialog.vue'
 
@@ -45,7 +46,7 @@ function openEdit(item, type) {
 }
 
 async function remove(type, item) {
-  await ElMessageBox.confirm(`确定删除「${item.name}」吗？`, '提示', {type: 'warning'})
+  await modal.confirm(`确定删除「${item.name}」吗？`, '提示', {type: 'warning'})
   if (type === 'command') await api.deletePresetCommand(item.id)
   else await api.deletePresetPath(item.id)
   ElMessage.success('已删除')
@@ -55,22 +56,10 @@ async function remove(type, item) {
 
 <template>
   <div class="page-container">
-    <div class="card">
-      <!-- 错误兜底显示 -->
-      <div v-if="pageError" class="page-error">{{ pageError }}</div>
-
-      <!-- 工具行：切换 + 新建 -->
-      <div class="flex-between mb-12">
-        <div class="tab-buttons" role="tablist">
-          <button type="button" class="tab-button" :class="{active: tab === 'commands'}" @click="tab = 'commands'">预设命令</button>
-          <button type="button" class="tab-button" :class="{active: tab === 'paths'}" @click="tab = 'paths'">预设路径</button>
-        </div>
-        <el-button v-if="tab === 'commands'" type="primary" @click="openAdd('command')">新建命令</el-button>
-        <el-button v-else type="primary" @click="openAdd('path')">新建路径</el-button>
-      </div>
-
-      <!-- 预设命令 -->
-      <div v-show="tab === 'commands'" class="tab-panel">
+    <div v-if="pageError" class="page-error">{{ pageError }}</div>
+    <el-tabs v-model="tab">
+      <el-tab-pane label="预设命令" name="commands"><div class="card">
+        <div class="new-preset"><el-button type="primary" @click="openAdd('command')">新建命令</el-button></div>
         <el-table row-key="id" :data="ordered(commands, 'commands', 'id')" stripe>
         <el-table-column width="36" label=""><template #default="{row}"><span class="drag-grip" v-bind="dragRow(commands, 'commands', row, 'id')">⠿</span></template></el-table-column>
           <el-table-column prop="name" label="名称" min-width="120" />
@@ -92,8 +81,9 @@ async function remove(type, item) {
         <div class="count">共 {{ commands.length }} 条</div>
       </div>
 
-      <!-- 预设路径 -->
-      <div v-show="tab === 'paths'" class="tab-panel">
+      </el-tab-pane>
+      <el-tab-pane label="预设路径" name="paths"><div class="card">
+        <div class="new-preset"><el-button type="primary" @click="openAdd('path')">新建路径</el-button></div>
         <el-table row-key="id" :data="ordered(paths, 'paths', 'id')" stripe>
         <el-table-column width="36" label=""><template #default="{row}"><span class="drag-grip" v-bind="dragRow(paths, 'paths', row, 'id')">⠿</span></template></el-table-column>
           <el-table-column prop="name" label="名称" min-width="120" />
@@ -111,7 +101,8 @@ async function remove(type, item) {
         </el-table>
         <div class="count">共 {{ paths.length }} 条</div>
       </div>
-    </div>
+      </el-tab-pane>
+    </el-tabs>
 
     <PresetFormDialog
       v-model="dialogVisible"
@@ -123,37 +114,7 @@ async function remove(type, item) {
 </template>
 
 <style scoped>
-.tab-buttons {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--fill-color);
-  border-radius: 999px;
-}
-.tab-button {
-  border: none;
-  outline: none;
-  cursor: pointer;
-  background: transparent;
-  padding: 7px 18px;
-  border-radius: 999px;
-  font-size: 13px;
-  color: var(--ink-2);
-  font-family: inherit;
-  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease;
-}
-.tab-button:hover {
-  color: var(--ink);
-}
-.tab-button.active {
-  background: var(--card);
-  color: var(--blue-deep);
-  font-weight: 600;
-  box-shadow: var(--card-shadow);
-}
-.tab-panel {
-  padding-top: 4px;
-}
+.new-preset { display:flex; justify-content:flex-end; margin-bottom:12px; }
 .op-bar {
   display: flex;
   align-items: center;

@@ -65,22 +65,9 @@ onMounted(async () => {
       <!-- 右：批量上传 | 批量执行 -->
       <div class="right-panel">
         <div class="batch-head">
-          <!-- 自绘分段控件：不依赖 el-radio-button，样式完全可控 -->
-          <div class="seg" role="tablist">
-            <button
-              v-for="t in TABS"
-              :key="t.name"
-              type="button"
-              class="seg-item"
-              :class="{active: store.tab === t.name}"
-              role="tab"
-              :aria-selected="store.tab === t.name"
-              @click="onChangeTab(t.name)"
-            >
-              <el-icon><component :is="t.icon" /></el-icon>
-              <span>{{ t.label }}</span>
-            </button>
-          </div>
+          <el-tabs :model-value="store.tab" class="batch-tabs" @update:model-value="onChangeTab">
+            <el-tab-pane v-for="t in TABS" :key="t.name" :name="t.name" :label="t.label" />
+          </el-tabs>
           <span class="head-tip">已选 <b>{{ selectedServers.length }}</b> 台服务器</span>
           <el-tag v-if="store.uploadRunning || store.executeRunning" type="warning" size="small">
             有任务执行中
@@ -125,38 +112,8 @@ onMounted(async () => {
   min-height: 40px;
 }
 /* 分段控件（与预设管理页的 tab 风格一致） */
-.seg {
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 2px;
-  padding: 3px;
-  background: var(--fill-color);
-  border-radius: 999px;
-}
-.seg-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  outline: none;
-  cursor: pointer;
-  background: transparent;
-  padding: 6px 16px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--ink-2);
-  white-space: nowrap;
-  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease;
-}
-.seg-item:hover { color: var(--ink); }
-.seg-item.active {
-  background: var(--card);
-  color: var(--blue-deep);
-  font-weight: 600;
-  box-shadow: var(--card-shadow);
-}
+.batch-tabs { flex: 1; min-width: 0; }
+
 .head-tip {
   font-size: 13px;
   color: var(--ink-2);

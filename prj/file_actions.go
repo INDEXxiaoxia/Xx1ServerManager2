@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"github.com/google/uuid"
+	"github.com/ncruces/zenity"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"io"
 	"io/fs"
@@ -23,6 +25,17 @@ type UploadEntry struct {
 
 func (a *App) SelectUploadDirectory() (string, error) {
 	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "选择上传目录"})
+}
+func (a *App) SelectUploadPaths(directory bool) ([]string, error) {
+	if !directory {
+		return runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{Title: "选择上传文件（可多选）"})
+	}
+	opts := []zenity.Option{zenity.Title("选择上传目录（可多选）"), zenity.Directory(), zenity.Context(a.ctx), zenity.Modal()}
+	paths, err := zenity.SelectFileMultiple(append(opts, folderDialogOwner()...)...)
+	if errors.Is(err, zenity.ErrCanceled) {
+		return []string{}, nil
+	}
+	return paths, err
 }
 func (a *App) ListUploadEntries(paths []string) ([]UploadEntry, error) {
 	entries := []UploadEntry{}

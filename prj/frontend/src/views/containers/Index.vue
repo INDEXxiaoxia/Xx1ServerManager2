@@ -11,7 +11,8 @@ async function loadStats(){if(statsBusy.value)return;statsBusy.value=true;const 
 watch(statsVisible,v=>{clearInterval(statsTimer);if(v){loadStats();statsTimer=setInterval(loadStats,5000)}})
 onBeforeUnmount(()=>clearInterval(statsTimer))
 import {ref, computed, watch, onMounted,onBeforeUnmount} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 import {useRouter} from 'vue-router'
 import {containerPorts, portDescription} from '@/utils/container-ports'
@@ -60,7 +61,7 @@ async function action(row, operation) {
   if (busy.value || !/^[a-f0-9]{12,64}$/.test(row.ID)) return
   const id = serverId.value, bin = engine.value
   if (['stop','restart','rm'].includes(operation)) {
-    try { await ElMessageBox.confirm(`确认对 ${row.Names} 执行${labels[operation]}？${operation === 'rm' ? '仅删除已停止的容器，不删除卷。' : ''}`, '容器操作', {type:'warning'}) } catch { return }
+    try { await modal.confirm(`确认对 ${row.Names} 执行${labels[operation]}？${operation === 'rm' ? '仅删除已停止的容器，不删除卷。' : ''}`, '容器操作', {type:'warning'}) } catch { return }
   }
   busy.value = true
   try {
@@ -137,9 +138,9 @@ onMounted(async () => { servers.value = await api.listServers(); if (!servers.va
         </template></el-table-column>
       </el-table>
     </div>
-    <el-drawer v-model="logVisible" :title="(logRow?.Names || '')+' · 日志'" size="75%" append-to-body destroy-on-close><ContainerLogs v-if="logVisible && logRow" :server-id="logRow.serverId" :engine="logRow.engine" :container="logRow" /></el-drawer>
-    <el-drawer v-model="statsVisible" title="容器资源总览 · 每 5 秒刷新" size="80%" append-to-body><el-alert v-if="statsError" :title="statsError" type="error"/><div class="text-muted" style="margin-bottom:12px">{{statsBusy ? '正在更新…' : '每 5 秒自动更新'}}</div><ContainerDashboard :stats="stats" :containers="rows" /></el-drawer>
-    <el-drawer v-model="visible" :title="detailTitle" size="65%" append-to-body><pre class="container-output" v-loading="busy">{{ detail }}</pre></el-drawer>
+    <el-drawer :close-on-click-modal="false" :close-on-press-escape="false" v-model="logVisible" :title="(logRow?.Names || '')+' · 日志'" size="75%" append-to-body destroy-on-close><ContainerLogs v-if="logVisible && logRow" :server-id="logRow.serverId" :engine="logRow.engine" :container="logRow" /></el-drawer>
+    <el-drawer :close-on-click-modal="false" :close-on-press-escape="false" v-model="statsVisible" title="容器资源总览 · 每 5 秒刷新" size="80%" append-to-body><el-alert v-if="statsError" :title="statsError" type="error"/><div class="text-muted" style="margin-bottom:12px">{{statsBusy ? '正在更新…' : '每 5 秒自动更新'}}</div><ContainerDashboard :stats="stats" :containers="rows" /></el-drawer>
+    <el-drawer :close-on-click-modal="false" :close-on-press-escape="false" v-model="visible" :title="detailTitle" size="65%" append-to-body><pre class="container-output" v-loading="busy">{{ detail }}</pre></el-drawer>
   </div>
 </template>
 <style scoped>

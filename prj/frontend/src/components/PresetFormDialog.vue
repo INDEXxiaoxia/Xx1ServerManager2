@@ -96,7 +96,7 @@ async function save() {
 </script>
 
 <template>
-  <el-dialog v-model="visible" :title="(form.id ? '编辑' : '新增') + title" width="460px" append-to-body>
+  <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="visible" :title="(form.id ? '编辑' : '新增') + title" width="460px" append-to-body>
     <el-form label-width="70px">
       <el-form-item label="名称">
         <el-input v-model="form.name" :placeholder="isCommand ? '如：查看磁盘占用' : '如：应用日志目录'" />

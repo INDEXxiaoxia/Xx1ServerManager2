@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"os"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -13,6 +14,12 @@ import (
 var assets embed.FS
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--alert-widget" {
+		if e := runAlertWidget(); e != nil {
+			println(e.Error())
+		}
+		return
+	}
 	// Create an instance of the app structure
 	app := NewApp()
 	geometry := loadWindowGeometry()
@@ -36,6 +43,7 @@ func main() {
 		OnStartup:        app.startup,
 		OnShutdown: func(ctx context.Context) {
 			// 释放文件管理复用的 SFTP 连接，避免退出时残留会话
+			app.closeAlertWidget()
 			app.CloseFileClients()
 		},
 		Bind: []interface{}{

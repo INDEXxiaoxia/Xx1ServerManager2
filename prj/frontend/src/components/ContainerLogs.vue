@@ -75,7 +75,7 @@ onBeforeUnmount(()=>{stop();window.removeEventListener('keydown',find)})
  </div>
  <div v-if="error" class="log-error">{{error}}</div>
  <pre ref="box" class="log-content" @scroll="onScroll"><template v-if="activeMatch">{{text.slice(0,activeMatch.start)}}<mark ref="matchRef" class="log-match">{{text.slice(activeMatch.start,activeMatch.end)}}</mark>{{text.slice(activeMatch.end)}}</template><template v-else>{{text || '等待日志…'}}</template></pre>
- <el-dialog v-model="exportOpen" title="下载最近的容器日志" append-to-body width="min(400px,94vw)"><el-radio-group v-model="exportSize"><el-radio-button v-for="n in [1,10,50]" :key="n" :value="n">{{n}} MB</el-radio-button></el-radio-group><template #footer><el-button type="primary" :loading="exporting" @click="saveLogs">{{ exporting ? '下载中...' : '选择保存位置' }}</el-button></template></el-dialog>
+ <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="exportOpen" title="下载最近的容器日志" append-to-body width="min(400px,94vw)"><el-radio-group v-model="exportSize"><el-radio-button v-for="n in [1,10,50]" :key="n" :value="n">{{n}} MB</el-radio-button></el-radio-group><template #footer><el-button type="primary" :loading="exporting" @click="saveLogs">{{ exporting ? '下载中...' : '选择保存位置' }}</el-button></template></el-dialog>
  </div></template>
 <style scoped>
 .logs{height:100%;min-height:200px;position:relative;display:flex;flex-direction:column;background:var(--terminal-bg);color:var(--terminal-fg);border-radius:8px;overflow:hidden}

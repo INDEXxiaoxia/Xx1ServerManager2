@@ -988,3 +988,17 @@ html, body, #app {
 .drag-grip { cursor: grab; color: var(--ink-3); user-select: none; }
 
 .order-moving, tr.order-moving > td { background: var(--blue-soft) !important; outline: 1px dashed var(--blue); outline-offset: -1px; }
+
+.list-row-actions {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.list-row-actions .el-button {
+  padding-left: 6px;
+  padding-right: 6px;
+  margin-left: 0;
+}
+.list-row-actions .more-btn {
+  color: var(--ink-3);
+}

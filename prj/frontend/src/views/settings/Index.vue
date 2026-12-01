@@ -336,7 +336,7 @@ async function setPassword() {
       <el-form-item v-if="updateStatus">{{ updateStatus }}</el-form-item></el-form>
       <ReleaseHistory v-if="releases.length" :records="releases" :version="version" />
     </div></el-tab-pane></el-tabs>
-    <el-dialog v-model="pwDialog" :title="masterSet ? '重置主密码' : '设置主密码'" width="440px">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="pwDialog" :title="masterSet ? '重置主密码' : '设置主密码'" width="440px">
       <el-form label-width="90px">
         <el-form-item v-if="masterSet" label="当前密码">
           <el-input v-model="pw.old" type="password" show-password placeholder="当前主密码" />

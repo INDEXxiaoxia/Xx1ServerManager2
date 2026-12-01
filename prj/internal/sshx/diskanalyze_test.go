@@ -1,6 +1,7 @@
 package sshx
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -27,42 +28,6 @@ func TestSplitMarkedSections(t *testing.T) {
 	}
 }
 
-// 脚本每一行都必须"单行自洽"：buildSudoCommand 按行给命令加 `echo 'pw' | sudo -S` 前缀，
-// 行首若是 shell 关键字（if/for/while/case/{）会在 sudo 模式下被拆坏。
-func TestDiskScriptsAreSudoLineSafe(t *testing.T) {
-	keyword := func(line string) bool {
-		switch strings.Fields(line)[0] {
-		case "if", "then", "else", "fi", "for", "do", "done", "while", "case", "esac", "{", "}", "(", ")", "sudo":
-			return true
-		}
-		return false
-	}
-	cmds := map[string]string{
-		"quickscan": buildDiskQuickscanCommand("/"),
-		"volume":    buildDiskVolumeScanCommand("/data"),
-		"drill":     buildDiskDrillCommand("/data/x"),
-		"duFallbk":  buildDuMaxDepthFallback("/data"),
-		"findFallb": buildBigFileLsFallback("/data"),
-		"deleted":   buildDeletedFallback(),
-	}
-	for name, cmd := range cmds {
-		if cmd == "" {
-			t.Fatalf("%s: 命令为空", name)
-		}
-		for _, line := range strings.Split(cmd, "\n") {
-			if strings.TrimSpace(line) == "" {
-				t.Fatalf("%s: 出现空行（会被 sudo 包装成空命令）", name)
-			}
-			if keyword(line) {
-				t.Fatalf("%s: 行首是 shell 关键字，sudo 包装后会被拆坏: %q", name, line)
-			}
-			if strings.HasPrefix(line, "#") {
-				t.Fatalf("%s: 注释行没有意义: %q", name, line)
-			}
-		}
-	}
-}
-
 func TestDiskCommandsQuoteMountPath(t *testing.T) {
 	// 路径含空格与单引号时要正确转义
 	mount := "/data/my dir's"
@@ -75,19 +40,13 @@ func TestDiskCommandsQuoteMountPath(t *testing.T) {
 	}
 }
 
-// sudo 包装按行加前缀，密码里的单引号若未转义，整条命令都会被 shell 拆坏
-func TestBuildSudoCommandEscapesPassword(t *testing.T) {
-	got := buildSudoCommand("du -x -d1 -k /data", "p'a$$w")
-	if !strings.Contains(got, `echo 'p'\''a$$w' | sudo -S du`) {
-		t.Fatalf("密码未被正确转义: %s", got)
-	}
-	// 多行脚本逐行包装
-	multi := buildSudoCommand("echo 'X1SA1'\ndf -PTk /", "pw")
-	if strings.Count(multi, "sudo -S") != 2 {
-		t.Fatalf("多行脚本应逐行包装: %s", multi)
-	}
-	if !strings.Contains(multi, "sudo -S echo 'X1SA1'") {
-		t.Fatalf("标记行也应被包装（否则 sudo 模式下标记会丢）: %s", multi)
+func TestBuildSudoCommandPreservesMultilineScript(t *testing.T) {
+	script := "cat <<'EOF'\nhello\nEOF"
+	c := New("host", 22, "user", "p'as$", 10)
+	cmd, input := c.commandForOperation(script, true)
+	data, err := io.ReadAll(input)
+	if err != nil || string(data) != "p'as$\n" || strings.Contains(cmd, "p'as$") || !strings.HasSuffix(cmd, shellQuote("exec </dev/null\n"+script)) {
+		t.Fatal("sudo script or credential transport changed")
 	}
 }
 

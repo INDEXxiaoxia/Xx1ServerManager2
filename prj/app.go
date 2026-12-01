@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 
 	"ServerManager2/internal/crypto"
 	"ServerManager2/internal/store"
@@ -11,6 +12,8 @@ import (
 
 // App 应用主结构，所有导出方法将被 Wails 绑定到前端
 type App struct {
+	alerts           alertEngine
+	widget           widgetProcess
 	rootRequestLocks map[string]*sync.Mutex
 
 	permissionMu       sync.Mutex
@@ -27,7 +30,7 @@ type App struct {
 
 	// locked 是否处于锁定态（右上角「锁定」按钮设置）。
 	// 不能只看 crypto 有没有密钥：未设置主密码时启动就会预置本机密钥。
-	locked bool
+	locked atomic.Bool
 
 	terminalMu sync.Mutex
 	terminals  map[string]*TerminalSession
@@ -76,13 +79,18 @@ func (a *App) startup(ctx context.Context) {
 	// - 未设置主密码：用本机种子派生密钥，保证服务器密码能加密保存且重启后可读
 	//   （这正是"没设主密码也不要把密码直接删掉"的要求）。
 	if set, _ := a.IsMasterPasswordSet(); set {
-		a.locked = true
+		a.locked.Store(true)
 	} else if err := a.ensureMachineKey(); err != nil {
 		fmt.Println("初始化本机密钥失败:", err)
 	}
 
 	// 监控历史只保留最近 1 小时，启动时清一次并进入定时清理
 	a.startHistoryPruner()
+	if err := a.initAlerts(); err != nil {
+		fmt.Println("载入报警配置失败:", err)
+	} else {
+		go a.alertLoop()
+	}
 }
 
 // Greet 保留的示例方法

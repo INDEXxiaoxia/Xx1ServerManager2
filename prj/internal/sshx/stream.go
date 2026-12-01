@@ -56,7 +56,9 @@ func (c *Client) streamCommandOnce(command string, emit func(string)) error {
 	b := &streamBuffer{}
 	sess.Stdout = b
 	sess.Stderr = b
-	if err = sess.Start(c.commandFor(command)); err != nil {
+	cmd, input := c.commandForOperation(command, false)
+	sess.Stdin = input
+	if err = sess.Start(cmd); err != nil {
 		return err
 	}
 	done := make(chan error, 1)

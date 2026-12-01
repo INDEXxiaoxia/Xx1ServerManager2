@@ -5,7 +5,8 @@ import TransferCenter from "@/components/TransferCenter.vue"
 import {computed, ref, watch, onMounted, onBeforeUnmount} from 'vue'
 import {scheduleUpdateChecks} from '@/utils/updates'
 import {useRoute,useRouter} from 'vue-router'
-import {ElMessage, ElMessageBox, ElNotification} from 'element-plus'
+import {ElMessage, ElNotification} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {useBatchStore} from '@/store/batch'
 import {useAppStore} from '@/store'
 
@@ -13,6 +14,7 @@ const route = useRoute()
 const router = useRouter()
 let stopUpdates, updateNotice
 const collapsed = ref(false)
+watch(() => themeState.name, name => window.go?.main?.App?.SetAlertTheme(name), {immediate:true})
 const batchStore = useBatchStore()
 const appStore = useAppStore()
 
@@ -51,6 +53,7 @@ const menus = [
   {path: '/files', title: '文件管理', icon: 'Folder'},
   {path: '/containers', title: '容器管理', icon: 'Box'},
   {path: '/batch', title: '批量操作', icon: 'Upload'},
+  {path: '/alerts', title: '监测报警', icon: 'Bell'},
   {path: '/ops', title: '运维工具', icon: 'DataAnalysis'},
   {path: '/groups', title: '分组管理', icon: 'FolderOpened'},
   {path: '/presets', title: '预设管理', icon: 'Collection'},
@@ -81,7 +84,7 @@ function toggleCollapse() {
 async function lock() {
   if (appStore.masterPasswordSet) {
     try {
-      await ElMessageBox.confirm(
+      await modal.confirm(
         '锁定后需要重新输入主密码才能解锁，监控、终端与文件管理会话会一并关闭（未保存的表单内容会丢失）。',
         '锁定应用',
         {type: 'warning', confirmButtonText: '锁定', cancelButtonText: '取消'}

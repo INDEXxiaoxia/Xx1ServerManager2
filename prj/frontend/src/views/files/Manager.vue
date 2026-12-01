@@ -7,7 +7,8 @@ const transfers = useTransfers()
 import GroupedServerSelect from "@/components/GroupedServerSelect.vue"
 import {ref, reactive, computed, watch, onMounted, onBeforeUnmount} from 'vue'
 import {useRoute} from 'vue-router'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api, events} from '@/api'
 import FileSearchPanel from '@/components/FileSearchPanel.vue'
 import FileEditorDialog from '@/components/FileEditorDialog.vue'
@@ -414,10 +415,10 @@ async function pickUpload(directory = false) {
   const serverId = selectedId.value
   const dir = currentPath.value
   const serverName = servers.value.find(s => s.id === serverId)?.name || serverId
-  const localPath = directory ? await window.go.main.App.SelectUploadDirectory() : await api.selectLocalFile()
-  if (!localPath) return
-  try { await transfers.addPaths([{id:serverId,name:serverName}], [localPath], dir) }
-  catch(e) { ElMessage.error(String(e)) }
+  try {
+    const paths = await api.selectUploadPaths(directory)
+    if (paths.length) await transfers.addPaths([{id:serverId,name:serverName}], paths, dir)
+  } catch (error) { ElMessage.error(String(error)) }
 }
 
 async function download(entry) {
@@ -437,7 +438,7 @@ async function download(entry) {
 
 // ---- 删除 / 新建 / 重命名 / 权限 ----
 async function remove(entry) {
-  await ElMessageBox.confirm(`确定删除「${entry.path}」吗？`, '提示', {type: 'warning'})
+  await modal.confirm(`确定删除「${entry.path}」吗？`, '提示', {type: 'warning'})
   try {
     await api.deleteRemote(selectedId.value, entry.path, entry.isDir)
     ElMessage.success('已删除')
@@ -627,8 +628,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="page-container">
-    <el-dialog v-model="previewOpen" :title="preview?.name || '图片预览'"><img v-if="preview" draggable="false" @dragstart.prevent.stop @drop.prevent.stop :src="'data:image/jpeg;base64,'+preview.data" style="display:block;max-width:100%;max-height:68vh;margin:auto"><span v-else>正在读取图片…</span></el-dialog>
-    <el-dialog :model-value="!!drop" title="确认拖放上传" width="min(540px,94vw)" @close="drop=null">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="previewOpen" :title="preview?.name || '图片预览'"><img v-if="preview" draggable="false" @dragstart.prevent.stop @drop.prevent.stop :src="'data:image/jpeg;base64,'+preview.data" style="display:block;max-width:100%;max-height:68vh;margin:auto"><span v-else>正在读取图片…</span></el-dialog>
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" :model-value="!!drop" title="确认拖放上传" width="min(540px,94vw)" @close="drop=null">
       <template v-if="drop">
         <div class="drop-target"><el-icon><Upload /></el-icon><div><small>上传目标 · {{drop.server.name}}</small><strong>{{drop.directory}}</strong></div></div>
         <nav class="drop-trail" aria-label="本地目录">
@@ -851,7 +852,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <el-dialog v-model="newDirDialog" title="新建目录" width="380px">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="newDirDialog" title="新建目录" width="380px">
       <el-input v-model="newDirName" placeholder="目录名" @keyup.enter="createDir" />
       <template #footer>
         <el-button @click="newDirDialog = false">取消</el-button>
@@ -859,7 +860,7 @@ onBeforeUnmount(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="renameDialog" title="重命名" width="380px">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="renameDialog" title="重命名" width="380px">
       <el-alert :title="renameOld" type="info" :closable="false" class="mb-12" />
       <el-input v-model="renameNew" placeholder="新名称" @keyup.enter="doRename" />
       <template #footer>
@@ -868,7 +869,7 @@ onBeforeUnmount(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="chmodDialog" title="修改权限" width="380px">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="chmodDialog" title="修改权限" width="380px">
       <el-alert :title="chmodTarget" type="info" :closable="false" class="mb-12" />
       <el-input v-model="chmodMode" placeholder="如 644 / 755 / 600" class="mono" />
       <template #footer>

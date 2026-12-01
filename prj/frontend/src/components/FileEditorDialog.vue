@@ -1,6 +1,7 @@
 <script setup>
 import {ref, computed, watch, nextTick} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 
 const props = defineProps({
@@ -105,7 +106,7 @@ async function load() {
 async function changeEncoding(v) {
   if (!meta.value || v === meta.value.encoding) return
   try {
-    await ElMessageBox.confirm(
+    await modal.confirm(
       `编码将从「${meta.value.encoding}」改为「${v}」，保存时会按新编码重写文件字节。确定继续吗？`,
       '编码变更', {type: 'warning'}
     )
@@ -142,7 +143,7 @@ async function save() {
 async function close() {
   if (dirty.value) {
     try {
-      await ElMessageBox.confirm('当前修改尚未保存，确定关闭吗？', '提示', {type: 'warning'})
+      await modal.confirm('当前修改尚未保存，确定关闭吗？', '提示', {type: 'warning'})
     } catch (e) {
       return
     }
@@ -152,7 +153,7 @@ async function close() {
 
 async function reset() {
   try {
-    await ElMessageBox.confirm('放弃当前修改并恢复为文件原始内容？', '提示', {type: 'warning'})
+    await modal.confirm('放弃当前修改并恢复为文件原始内容？', '提示', {type: 'warning'})
   } catch (e) {
     return
   }
@@ -188,12 +189,12 @@ watch([lineNumbers, () => props.modelValue], async () => {
 </script>
 
 <template>
-  <el-dialog
+  <el-dialog :close-on-click-modal="false" :close-on-press-escape="false"
     v-model="visible"
     title="编辑远程文件"
     width="900px"
     align-center
-    :close-on-click-modal="false"
+    
     class="file-editor-dialog"
     @close="() => {}"
   >

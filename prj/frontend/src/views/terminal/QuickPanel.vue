@@ -3,7 +3,8 @@ import {ordered, dragRow} from '@/utils/list-order'
 
 import {ref, computed, onMounted, onActivated, onDeactivated, onBeforeUnmount, nextTick} from 'vue'
 import {useRouter} from 'vue-router'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 import PresetFormDialog from '@/components/PresetFormDialog.vue'
 import AiPanel from './AiPanel.vue'
@@ -76,7 +77,7 @@ function openEdit(type, item) {
 
 async function removePreset(type, item) {
   try {
-    await ElMessageBox.confirm(`确定删除「${item.name}」吗？`, '删除确认', {type: 'warning'})
+    await modal.confirm(`确定删除「${item.name}」吗？`, '删除确认', {type: 'warning'})
   } catch (e) {
     return
   }

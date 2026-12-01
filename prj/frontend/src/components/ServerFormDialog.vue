@@ -74,7 +74,7 @@ async function save() {
 </script>
 
 <template>
-  <el-dialog :model-value="props.modelValue"
+  <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" :model-value="props.modelValue"
              :title="form.id ? '编辑服务器' : '新增服务器'"
              width="520px" @update:model-value="v => emit('update:modelValue', v)">
     <el-form label-width="90px">

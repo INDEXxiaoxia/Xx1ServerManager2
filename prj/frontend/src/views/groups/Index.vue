@@ -2,7 +2,8 @@
 import {ordered, dragRow} from '@/utils/list-order'
 
 import {ref, reactive, computed, onMounted, watch} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 import {UNGROUPED, groupIdOf, matchServer, orderedGroups, groupNameOf, groupColorOf} from '@/utils/groups'
 
@@ -163,7 +164,7 @@ async function releaseAll() {
   const ids = memberIdsOf(selectedGroup.value)
   if (!ids.length) return
   try {
-    await ElMessageBox.confirm(
+    await modal.confirm(
       `确定把「${currentGroup.value.name}」下的 ${ids.length} 台服务器移出分组吗？它们会变成未分组。`,
       '移出分组', {type: 'warning', confirmButtonText: '移出'}
     )
@@ -210,7 +211,7 @@ async function remove(g) {
     ? `确定删除分组「${g.name}」吗？该分组下 ${count} 台服务器会变成未分组。`
     : `确定删除分组「${g.name}」吗？`
   try {
-    await ElMessageBox.confirm(tip, '删除分组', {type: 'warning', confirmButtonText: '删除'})
+    await modal.confirm(tip, '删除分组', {type: 'warning', confirmButtonText: '删除'})
   } catch (e) {
     return
   }
@@ -343,7 +344,7 @@ watch(selectedGroup, (nv, ov) => {
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑分组' : '新增分组'" width="420px">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="dialogVisible" :title="form.id ? '编辑分组' : '新增分组'" width="420px">
       <el-form label-width="70px">
         <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="描述"><el-input v-model="form.description" /></el-form-item>

@@ -22,14 +22,14 @@ func (a *App) IsMasterPasswordSet() (bool, error) {
 
 // IsUnlocked 当前是否已解锁
 func (a *App) IsUnlocked() bool {
-	if a.locked {
+	if a.locked.Load() {
 		return false
 	}
 	return a.crypto.HasMasterKey()
 }
 
 // IsLocked 当前是否处于锁定态（前端据此显示解锁界面）
-func (a *App) IsLocked() bool { return a.locked }
+func (a *App) IsLocked() bool { return a.locked.Load() }
 
 // Lock 锁定应用：清除内存密钥并进入锁定态，同时把"拿着凭据的会话"一起收掉。
 // 已设置主密码时，解锁需要重新输入主密码；
@@ -45,7 +45,7 @@ func (a *App) Lock() error {
 		}
 	}
 	a.permissionMu.Unlock()
-	a.locked = true
+	a.locked.Store(true)
 	if a.crypto != nil {
 		a.crypto.ClearKey()
 	}
@@ -72,7 +72,7 @@ func (a *App) UnlockWithoutPassword() error {
 	if err := a.ensureMachineKey(); err != nil {
 		return err
 	}
-	a.locked = false
+	a.locked.Store(false)
 	return nil
 }
 
@@ -83,7 +83,7 @@ func (a *App) ensureMachineKey() error {
 	if a.crypto == nil {
 		return fmt.Errorf("加密模块未初始化")
 	}
-	if a.crypto.HasMasterKey() && !a.locked {
+	if a.crypto.HasMasterKey() && !a.locked.Load() {
 		return nil
 	}
 	seed, _ := a.store.GetSetting(machineSeedKey)
@@ -100,12 +100,14 @@ func (a *App) ensureMachineKey() error {
 	if err := a.crypto.DeriveMachineKey(seed); err != nil {
 		return err
 	}
-	a.locked = false
+	a.locked.Store(false)
 	return nil
 }
 
 // SetMasterPassword 设置主密码
 func (a *App) SetMasterPassword(password string) error {
+	a.alerts.Lock()
+	defer a.alerts.Unlock()
 	salt, err := a.crypto.GenerateSalt()
 	if err != nil {
 		return err
@@ -120,7 +122,7 @@ func (a *App) SetMasterPassword(password string) error {
 	if err := a.crypto.SetMasterPassword(password, salt); err != nil {
 		return err
 	}
-	a.locked = false
+	a.locked.Store(false)
 	// 之前若用本机密钥加密过密码 / AI Key，这里改用主密钥重新加密，避免设置主密码后解不开
 	a.reencryptProtectedSecrets()
 	return nil
@@ -128,6 +130,8 @@ func (a *App) SetMasterPassword(password string) error {
 
 // VerifyMasterPassword 验证主密码，成功则解锁
 func (a *App) VerifyMasterPassword(password string) (bool, error) {
+	a.alerts.Lock()
+	defer a.alerts.Unlock()
 	hash, _ := a.store.GetSetting("masterPasswordHash")
 	salt, _ := a.store.GetSetting("encryptionSalt")
 	if hash == "" || salt == "" {
@@ -135,7 +139,7 @@ func (a *App) VerifyMasterPassword(password string) (bool, error) {
 	}
 	if a.crypto.VerifyMasterPassword(password, hash, salt) {
 		_ = a.crypto.SetMasterPassword(password, salt)
-		a.locked = false
+		a.locked.Store(false)
 		// 解锁后顺手把仍是本机密钥加密的密码 / AI Key 迁移到主密钥
 		a.reencryptProtectedSecrets()
 		return true, nil
@@ -149,6 +153,8 @@ func (a *App) VerifyMasterPassword(password string) (bool, error) {
 // 所以这里先解出明文、再换新密钥写回；单条解不开的保持原样不动（绝不删除）。
 // 返回 {"reencrypted":n,"failed":m,"aiKeyReencrypted":bool,"aiKeyFailed":bool}。
 func (a *App) ChangeMasterPassword(oldPassword, newPassword string) (map[string]any, error) {
+	a.alerts.Lock()
+	defer a.alerts.Unlock()
 	hash, _ := a.store.GetSetting("masterPasswordHash")
 	salt, _ := a.store.GetSetting("encryptionSalt")
 	if hash == "" || salt == "" {
@@ -202,6 +208,10 @@ func (a *App) ChangeMasterPassword(oldPassword, newPassword string) (map[string]
 		}
 	}
 
+	channelSecrets, err := a.loadChannels()
+	if err != nil {
+		return nil, err
+	}
 	// 2) 换新盐、新哈希、新密钥
 	newSalt, err := a.crypto.GenerateSalt()
 	if err != nil {
@@ -216,7 +226,7 @@ func (a *App) ChangeMasterPassword(oldPassword, newPassword string) (map[string]
 	if err := a.crypto.SetMasterPassword(newPassword, newSalt); err != nil {
 		return nil, err
 	}
-	a.locked = false
+	a.locked.Store(false)
 
 	// 3) 用新密钥重新加密写回
 	reencrypted := 0
@@ -233,6 +243,11 @@ func (a *App) ChangeMasterPassword(oldPassword, newPassword string) (map[string]
 		reencrypted++
 	}
 
+	if enc, _ := a.store.GetSetting(channelKey); enc != "" {
+		if err := a.saveChannels(channelSecrets); err != nil {
+			return nil, err
+		}
+	}
 	aiKeyReencrypted := false
 	if aiPending {
 		enc, err := a.crypto.EncryptPassword(aiPlain)
@@ -277,7 +292,8 @@ func (a *App) decryptWithMachineKey(enc string) (string, bool) {
 // 因此即便中途失败的条目，下次解锁也能补上，不会丢。
 func (a *App) reencryptProtectedSecrets() {
 	a.reencryptServerPasswords()
-	a.reencryptAIAPIKey()
+	a.reencryptSetting(aiKeyAPIKey)
+	a.reencryptSetting(channelKey)
 }
 
 // reencryptServerPasswords 把"用本机密钥加密"的服务器密码改用当前主密钥重新加密。
@@ -320,11 +336,11 @@ func (a *App) reencryptServerPasswords() {
 
 // reencryptAIAPIKey 把仍用本机密钥加密的 AI API Key 改用当前主密钥重新加密。
 // 与服务器密码同一套迁移逻辑，避免"先存 AI Key、后设主密码"后 Key 解不开。
-func (a *App) reencryptAIAPIKey() {
+func (a *App) reencryptSetting(key string) {
 	if a.store == nil || a.crypto == nil || !a.crypto.HasMasterKey() {
 		return
 	}
-	enc, _ := a.store.GetSetting(aiKeyAPIKey)
+	enc, _ := a.store.GetSetting(key)
 	if strings.TrimSpace(enc) == "" {
 		return
 	}
@@ -339,7 +355,7 @@ func (a *App) reencryptAIAPIKey() {
 	if err != nil {
 		return
 	}
-	_ = a.store.SetSetting(aiKeyAPIKey, newEnc)
+	_ = a.store.SetSetting(key, newEnc)
 }
 
 // GetAppInfo 返回应用基础信息（未解锁状态）
@@ -352,7 +368,7 @@ func (a *App) GetAppInfo() (map[string]any, error) {
 	return map[string]any{
 		"masterPasswordSet": set,
 		"unlocked":          a.IsUnlocked(),
-		"locked":            a.locked,
+		"locked":            a.locked.Load(),
 		"settings":          settings,
 	}, nil
 }

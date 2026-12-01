@@ -3,7 +3,8 @@ import {ordered, dragRow} from '@/utils/list-order'
 
 import {ref, onMounted, computed} from 'vue'
 import {useRouter} from 'vue-router'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
+import {modal} from '@/utils/modal'
 import {api} from '@/api'
 import ServerFormDialog from '@/components/ServerFormDialog.vue'
 import {UNGROUPED, groupIdOf, matchServer, orderedGroups, groupNameOf, groupColorOf} from '@/utils/groups'
@@ -63,7 +64,7 @@ function openEdit(row) {
 }
 
 async function remove(row) {
-  await ElMessageBox.confirm(`确定删除服务器「${row.name}」吗？`, '提示', {type: 'warning'})
+  await modal.confirm(`确定删除服务器「${row.name}」吗？`, '提示', {type: 'warning'})
   await api.deleteServer(row.id)
   ElMessage.success('已删除')
   load()
@@ -71,7 +72,7 @@ async function remove(row) {
 
 async function batchDelete() {
   if (!selected.value.length) return
-  await ElMessageBox.confirm(`确定删除选中的 ${selected.value.length} 台服务器吗？`, '提示', {type: 'warning'})
+  await modal.confirm(`确定删除选中的 ${selected.value.length} 台服务器吗？`, '提示', {type: 'warning'})
   await api.deleteServers(selected.value.map(r => r.id))
   ElMessage.success('已删除')
   load()
@@ -145,7 +146,7 @@ function handleMore(command, row) {
         </el-table-column>
         <el-table-column label="操作" width="330" fixed="right">
           <template #default="{row}">
-            <div class="op-bar">
+            <div class="list-row-actions">
               <el-button size="small" text type="primary" @click="goMonitor(row)">监控</el-button>
               <el-button size="small" text type="primary" @click="goTerminal(row)">终端</el-button>
               <el-button size="small" text type="primary" @click="goFiles(row)">文件</el-button>
@@ -184,18 +185,5 @@ function handleMore(command, row) {
   height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-.op-bar {
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-}
-.op-bar .el-button {
-  padding-left: 6px;
-  padding-right: 6px;
-  margin-left: 0;
-}
-.more-btn {
-  color: var(--ink-3);
 }
 </style>

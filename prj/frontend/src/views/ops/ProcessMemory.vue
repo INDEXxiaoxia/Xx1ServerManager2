@@ -92,7 +92,7 @@ onBeforeUnmount(() => { generation++; clearInterval(timer) })
         <el-table-column label="内存变化" min-width="112"><template #default="{row}"><span :title="row.trend.map(size).join(' → ')">{{ row.trend.length < 2 ? '—' : (row.rss >= row.trend[0] ? '+' : '−') + size(Math.abs(row.rss-row.trend[0])) }}</span></template></el-table-column>
       </el-table>
     </div>
-    <el-dialog v-model="oomOpen" title="本次启动的 OOM 记录 · 最近 50 条" width="min(920px, 94vw)" top="10vh">
+    <el-dialog :close-on-click-modal="false" :close-on-press-escape="false" v-model="oomOpen" title="本次启动的 OOM 记录 · 最近 50 条" width="min(920px, 94vw)" top="10vh">
       <div class="oom-body" v-loading="oomBusy" element-loading-text="正在读取内核日志…">
         <pre v-if="!oomBusy">{{ oomText }}</pre>
       </div>

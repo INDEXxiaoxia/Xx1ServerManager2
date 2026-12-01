@@ -56,3 +56,39 @@ func TestBackgroundWebP(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestWidgetPreviewPreservesAlphaAndBounds(t *testing.T) {
+	for _, dims := range [][2]int{{2048, 1024}, {1, 640}, {80, 80}} {
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, dims[0], dims[1]))); err != nil {
+			t.Fatal(err)
+		}
+		preview, err := widgetPreview("transparent.png", bytes.NewReader(buf.Bytes()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := base64.StdEncoding.DecodeString(preview.Data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		img, err := png.Decode(bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, _, alpha := img.At(0, 0).RGBA()
+		longest := max(dims[0], dims[1])
+		if img.Bounds().Dx() != max(1, dims[0]*192/longest) || img.Bounds().Dy() != max(1, dims[1]*192/longest) || alpha != 0 {
+			t.Fatalf("unexpected thumbnail %v alpha=%d", img.Bounds(), alpha)
+		}
+	}
+	var tooWide bytes.Buffer
+	if err := png.Encode(&tooWide, image.NewGray(image.Rect(0, 0, 16385, 1))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := widgetPreview("wide.png", bytes.NewReader(tooWide.Bytes())); err == nil {
+		t.Fatal("accepted oversize")
+	}
+	if _, err := widgetPreview("bad.png", bytes.NewReader([]byte("broken"))); err == nil {
+		t.Fatal("accepted corrupt data")
+	}
+}

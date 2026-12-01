@@ -20,6 +20,7 @@ const routes = [
         component: () => import('@/views/batch/Index.vue'),
         meta: {title: '批量操作'}
       },
+      {path:'alerts',name:'Alerts',component:()=>import('@/views/Alerts.vue'),meta:{title:'监测报警'}},
       // 兼容旧地址
       {path: 'upload', redirect: '/batch'},
       {path: 'execute', redirect: '/batch'},

@@ -40,12 +40,15 @@ function getServerGroupColor(server) {
 }
 
 async function pickFile(directory = false) {
-  const path = directory ? await window.go.main.App.SelectUploadDirectory() : await api.selectLocalFile()
-  if (!path) return
-  const name = path.split(/[\\/]/).pop()
-  if (!localFiles.value.some(x => x.path === path)) {
-    localFiles.value.push({path, name, directory})
-  }
+  try {
+    const paths = await api.selectUploadPaths(directory)
+    const existing = new Set(localFiles.value.map(file => file.path))
+    for (const path of paths) {
+      if (existing.has(path)) continue
+      existing.add(path)
+      localFiles.value.push({path, name: path.split(/[\\/]/).pop() || path, directory})
+    }
+  } catch (error) { ElMessage.error(String(error)) }
 }
 
 function removeLocalFile(path) {

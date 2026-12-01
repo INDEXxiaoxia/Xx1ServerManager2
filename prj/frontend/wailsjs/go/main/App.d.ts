@@ -17,6 +17,10 @@ export function AITakeoverControl(arg1:string,arg2:string):Promise<void>;
 
 export function AITerminalSnapshot(arg1:string,arg2:string,arg3:number,arg4:string):Promise<models.AIContext>;
 
+export function AlertDashboard():Promise<Record<string, any>>;
+
+export function AlertTargets(arg1:string,arg2:string):Promise<Array<string>>;
+
 export function AssignGroupServers(arg1:string,arg2:Array<string>):Promise<Record<string, any>>;
 
 export function CancelDiskAnalysis(arg1:string):Promise<void>;
@@ -27,11 +31,19 @@ export function ChangeMasterPassword(arg1:string,arg2:string):Promise<Record<str
 
 export function ChmodRemote(arg1:string,arg2:string,arg3:number):Promise<void>;
 
+export function ChooseAlertWidgetImage():Promise<main.BackgroundPreview>;
+
 export function ChooseBackgroundImage():Promise<main.BackgroundPreview>;
+
+export function ClearAlertLogs():Promise<void>;
 
 export function CloseFileClients():Promise<void>;
 
 export function ConvertSavedBackground(arg1:string,arg2:string):Promise<main.BackgroundPreview>;
+
+export function DeleteAlertChannel(arg1:string):Promise<void>;
+
+export function DeleteAlertRule(arg1:string):Promise<void>;
 
 export function DeleteGroup(arg1:string):Promise<number>;
 
@@ -133,9 +145,17 @@ export function ResolveRemotePath(arg1:string,arg2:string):Promise<string>;
 
 export function ResolveRootRequest(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
+export function RunAlertRule(arg1:string):Promise<void>;
+
 export function RunRemoteCommand(arg1:string,arg2:string,arg3:number):Promise<string>;
 
 export function SaveAISettings(arg1:models.AISettings):Promise<void>;
+
+export function SaveAlertChannel(arg1:main.AlertChannel):Promise<void>;
+
+export function SaveAlertOptions(arg1:main.AlertOptions):Promise<void>;
+
+export function SaveAlertRule(arg1:main.AlertRule):Promise<void>;
 
 export function SaveContainerLogs(arg1:string,arg2:string,arg3:string,arg4:number):Promise<string>;
 
@@ -157,7 +177,15 @@ export function SelectLocalSavePath(arg1:string):Promise<string>;
 
 export function SelectUploadDirectory():Promise<string>;
 
+export function SelectUploadPaths(arg1:boolean):Promise<Array<string>>;
+
 export function ServiceAction(arg1:string,arg2:string,arg3:string):Promise<Record<string, any>>;
+
+export function SetAlertTheme(arg1:string):Promise<void>;
+
+export function SetAlertWidgetAppearance(arg1:string,arg2:boolean,arg3:string,arg4:string):Promise<void>;
+
+export function SetAlertWidgetVisible(arg1:boolean):Promise<void>;
 
 export function SetMasterPassword(arg1:string):Promise<void>;
 
@@ -192,6 +220,8 @@ export function TerminalWrite(arg1:string,arg2:string):Promise<void>;
 export function TerminalWriteMany(arg1:Array<string>,arg2:string):Promise<number>;
 
 export function TestAIConnection():Promise<models.AITestResult>;
+
+export function TestAlertChannel(arg1:string):Promise<void>;
 
 export function TestServerConfig(arg1:models.Server):Promise<Record<string, any>>;
 
