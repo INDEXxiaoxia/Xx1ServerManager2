@@ -12,6 +12,9 @@ import (
 
 // App 应用主结构，所有导出方法将被 Wails 绑定到前端
 type App struct {
+	proxy            tunnelProxy
+	forwardMu        sync.Mutex
+	forwards         map[string]*forwardSession
 	alerts           alertEngine
 	widget           widgetProcess
 	rootRequestLocks map[string]*sync.Mutex
@@ -72,6 +75,7 @@ func (a *App) startup(ctx context.Context) {
 		return
 	}
 	a.store = st
+	a.recoverProxy()
 	a.crypto = crypto.New()
 
 	// 预置加密密钥：

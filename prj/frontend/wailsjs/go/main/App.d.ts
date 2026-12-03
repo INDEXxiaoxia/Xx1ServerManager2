@@ -17,6 +17,8 @@ export function AITakeoverControl(arg1:string,arg2:string):Promise<void>;
 
 export function AITerminalSnapshot(arg1:string,arg2:string,arg3:number,arg4:string):Promise<models.AIContext>;
 
+export function ActiveForwards():Promise<Array<string>>;
+
 export function AlertDashboard():Promise<Record<string, any>>;
 
 export function AlertTargets(arg1:string,arg2:string):Promise<Array<string>>;
@@ -28,6 +30,8 @@ export function CancelDiskAnalysis(arg1:string):Promise<void>;
 export function CancelFileTransfer(arg1:string):Promise<void>;
 
 export function ChangeMasterPassword(arg1:string,arg2:string):Promise<Record<string, any>>;
+
+export function CheckForward(arg1:main.ForwardConfig,arg2:boolean):Promise<void>;
 
 export function ChmodRemote(arg1:string,arg2:string,arg3:number):Promise<void>;
 
@@ -193,6 +197,8 @@ export function SetRootCacheMinutes(arg1:number):Promise<void>;
 
 export function SetServerStatus(arg1:string,arg2:string):Promise<void>;
 
+export function SetTunnelProxyFollow(arg1:boolean):Promise<void>;
+
 export function StartBatchCommand(arg1:Array<string>,arg2:string,arg3:number):Promise<string>;
 
 export function StartBatchUpload(arg1:Array<string>,arg2:Array<string>,arg3:string):Promise<string>;
@@ -202,6 +208,8 @@ export function StartDiskAnalysis(arg1:string,arg2:string,arg3:boolean,arg4:stri
 export function StartMonitor(arg1:string):Promise<void>;
 
 export function StopAllMonitors():Promise<void>;
+
+export function StopForward(arg1:string):Promise<void>;
 
 export function StopMonitor(arg1:string):Promise<void>;
 
@@ -228,6 +236,8 @@ export function TestServerConfig(arg1:models.Server):Promise<Record<string, any>
 export function TestServerConnection(arg1:string,arg2:number,arg3:string,arg4:string):Promise<Record<string, any>>;
 
 export function TestStoredServer(arg1:string):Promise<Record<string, any>>;
+
+export function TunnelProxyState():Promise<main.TunnelProxyStatus>;
 
 export function UnlockWithoutPassword():Promise<void>;
 

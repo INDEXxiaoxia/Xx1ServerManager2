@@ -144,6 +144,30 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class ForwardConfig {
+	    ID: string;
+	    Name: string;
+	    Server: string;
+	    Kind: string;
+	    Target: string;
+	    Note: string;
+	    Port: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ForwardConfig(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.Name = source["Name"];
+	        this.Server = source["Server"];
+	        this.Kind = source["Kind"];
+	        this.Target = source["Target"];
+	        this.Note = source["Note"];
+	        this.Port = source["Port"];
+	    }
+	}
 	export class RecentVersion {
 	    Tag: string;
 	    Date: string;
@@ -158,6 +182,24 @@ export namespace main {
 	        this.Tag = source["Tag"];
 	        this.Date = source["Date"];
 	        this.Body = source["Body"];
+	    }
+	}
+	export class TunnelProxyStatus {
+	    Supported: boolean;
+	    Follow: boolean;
+	    Active: boolean;
+	    Warning: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TunnelProxyStatus(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Supported = source["Supported"];
+	        this.Follow = source["Follow"];
+	        this.Active = source["Active"];
+	        this.Warning = source["Warning"];
 	    }
 	}
 

@@ -30,6 +30,10 @@ export function AITerminalSnapshot(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['AITerminalSnapshot'](arg1, arg2, arg3, arg4);
 }
 
+export function ActiveForwards() {
+  return window['go']['main']['App']['ActiveForwards']();
+}
+
 export function AlertDashboard() {
   return window['go']['main']['App']['AlertDashboard']();
 }
@@ -52,6 +56,10 @@ export function CancelFileTransfer(arg1) {
 
 export function ChangeMasterPassword(arg1, arg2) {
   return window['go']['main']['App']['ChangeMasterPassword'](arg1, arg2);
+}
+
+export function CheckForward(arg1, arg2) {
+  return window['go']['main']['App']['CheckForward'](arg1, arg2);
 }
 
 export function ChmodRemote(arg1, arg2, arg3) {
@@ -382,6 +390,10 @@ export function SetServerStatus(arg1, arg2) {
   return window['go']['main']['App']['SetServerStatus'](arg1, arg2);
 }
 
+export function SetTunnelProxyFollow(arg1) {
+  return window['go']['main']['App']['SetTunnelProxyFollow'](arg1);
+}
+
 export function StartBatchCommand(arg1, arg2, arg3) {
   return window['go']['main']['App']['StartBatchCommand'](arg1, arg2, arg3);
 }
@@ -400,6 +412,10 @@ export function StartMonitor(arg1) {
 
 export function StopAllMonitors() {
   return window['go']['main']['App']['StopAllMonitors']();
+}
+
+export function StopForward(arg1) {
+  return window['go']['main']['App']['StopForward'](arg1);
 }
 
 export function StopMonitor(arg1) {
@@ -452,6 +468,10 @@ export function TestServerConnection(arg1, arg2, arg3, arg4) {
 
 export function TestStoredServer(arg1) {
   return window['go']['main']['App']['TestStoredServer'](arg1);
+}
+
+export function TunnelProxyState() {
+  return window['go']['main']['App']['TunnelProxyState']();
 }
 
 export function UnlockWithoutPassword() {

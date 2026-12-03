@@ -1,6 +1,7 @@
 <script setup>
 import {backgroundStyle} from '@/utils/background'
 import {themeState} from '@/theme'
+import ForwardCenter from "@/components/ForwardCenter.vue"
 import TransferCenter from "@/components/TransferCenter.vue"
 import {computed, ref, watch, onMounted, onBeforeUnmount} from 'vue'
 import {scheduleUpdateChecks} from '@/utils/updates'
@@ -53,6 +54,7 @@ const menus = [
   {path: '/files', title: '文件管理', icon: 'Folder'},
   {path: '/containers', title: '容器管理', icon: 'Box'},
   {path: '/batch', title: '批量操作', icon: 'Upload'},
+  {path: '/forwards', title: 'SSH 隧道', icon: 'Connection'},
   {path: '/alerts', title: '监测报警', icon: 'Bell'},
   {path: '/ops', title: '运维工具', icon: 'DataAnalysis'},
   {path: '/groups', title: '分组管理', icon: 'FolderOpened'},
@@ -154,12 +156,36 @@ async function lock() {
           </router-view>
         </div>
       </el-main>
-      <TransferCenter v-if="route.path === '/files' || (route.path === '/batch' && batchStore.tab === 'upload')" />
+      <div class="task-floats">
+        <ForwardCenter />
+        <TransferCenter v-if="route.path === '/files' || (route.path === '/batch' && batchStore.tab === 'upload')" />
+      </div>
     </el-container>
   </el-container>
 </template>
 
 <style scoped>
+.task-floats {
+  position: fixed;
+  bottom: 20px;
+  right: 24px;
+  z-index: 1900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.task-floats :deep(.task-float) {
+  pointer-events: auto;
+  background: var(--card);
+  color: var(--blue);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 10px 16px;
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
 .layout {
   height: 100vh;
   width: 100vw;

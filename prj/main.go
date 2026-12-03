@@ -43,6 +43,7 @@ func main() {
 		OnStartup:        app.startup,
 		OnShutdown: func(ctx context.Context) {
 			// 释放文件管理复用的 SFTP 连接，避免退出时残留会话
+			app.stopForwards()
 			app.closeAlertWidget()
 			app.CloseFileClients()
 		},

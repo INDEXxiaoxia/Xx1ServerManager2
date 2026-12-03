@@ -53,6 +53,7 @@ func (a *App) Lock() error {
 	// 锁定后内存里不该再有可解密的凭据，这些会话一并停掉/关闭。
 	a.StopAllMonitors()
 	a.CloseFileClients()
+	a.stopForwards()
 	a.closeAllTerminals()
 	a.closeAllDiskTasks()
 	a.closeAllAISessions()

@@ -1,9 +1,11 @@
 package sshx
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"sort"
@@ -69,12 +71,19 @@ func (c *Client) Connect() error {
 		}
 		config.Auth = []ssh.AuthMethod{ssh.PublicKeys(signer)}
 	}
-	addr := fmt.Sprintf("%s:%d", c.Host, c.Port)
-	client, err := ssh.Dial("tcp", addr, config)
+	addr := net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+	socket, err := net.DialTimeout("tcp", addr, config.Timeout)
 	if err != nil {
 		return err
 	}
-	c.client = client
+	socket.SetDeadline(time.Now().Add(config.Timeout))
+	conn, channels, requests, err := ssh.NewClientConn(socket, addr, config)
+	if err != nil {
+		socket.Close()
+		return err
+	}
+	socket.SetDeadline(time.Time{})
+	c.client = ssh.NewClient(conn, channels, requests)
 	return nil
 }
 
@@ -1408,3 +1417,8 @@ func (c *Client) commandForOperation(command string, useSudo bool) (string, io.R
 	script := "exec </dev/null\n" + command
 	return "sudo -S -p '' -- sh -c " + shellQuote(script), strings.NewReader(password + "\n")
 }
+
+func (c *Client) DialForward(ctx context.Context, address string) (net.Conn, error) {
+	return c.client.DialContext(ctx, "tcp", address)
+}
+func (c *Client) WaitForDisconnect() error { return c.client.Wait() }
