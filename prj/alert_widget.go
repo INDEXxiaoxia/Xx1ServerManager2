@@ -39,7 +39,7 @@ type widgetData struct {
 }
 
 func (a *App) SetAlertTheme(name string) {
-	if slices.Contains([]string{"light", "dark", "cyber", "sakura"}, name) {
+	if slices.Contains([]string{"light", "dark", "cyber", "sakura", "gemini"}, name) {
 		a.alerts.Lock()
 		a.alerts.theme = name
 		a.alerts.Unlock()

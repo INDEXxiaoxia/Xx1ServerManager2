@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <linearGradient id="ast-gold" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2C6"/>
+      <stop offset="45%" stop-color="#E8C57B"/>
+      <stop offset="100%" stop-color="#B98A3E"/>
+    </linearGradient>
+    <linearGradient id="ast-prism" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#67D5FF"/>
+      <stop offset="50%" stop-color="#9B8CFF"/>
+      <stop offset="100%" stop-color="#F25C8E"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Astrolabe Ring -->
+  <circle cx="120" cy="120" r="108" stroke="url(#ast-gold)" stroke-width="1.2" stroke-opacity="0.55"/>
+  <circle cx="120" cy="120" r="100" stroke="url(#ast-prism)" stroke-width="1" stroke-dasharray="4 6" stroke-opacity="0.65"/>
+  <circle cx="120" cy="120" r="82" stroke="url(#ast-gold)" stroke-width="0.9" stroke-opacity="0.45"/>
+  <circle cx="120" cy="120" r="56" stroke="url(#ast-gold)" stroke-width="0.8" stroke-dasharray="2 5" stroke-opacity="0.4"/>
+  <!-- Sacred Star Geometry -->
+  <polygon points="120,16 144,96 224,120 144,144 120,224 96,144 16,120 96,96" stroke="url(#ast-gold)" stroke-width="0.9" stroke-opacity="0.42" fill="none"/>
+  <rect x="46" y="46" width="148" height="148" transform="rotate(45 120 120)" stroke="url(#ast-prism)" stroke-width="0.8" stroke-opacity="0.32" fill="none"/>
+  <!-- Cardinal Prism Stars -->
+  <path d="M120 6 L123 14 L131 17 L123 20 L120 28 L117 20 L109 17 L117 14 Z" fill="url(#ast-prism)" stroke="#FFF2C6" stroke-width="0.7"/>
+  <path d="M120 212 L123 220 L131 223 L123 226 L120 234 L117 226 L109 223 L117 220 Z" fill="url(#ast-prism)" stroke="#FFF2C6" stroke-width="0.7"/>
+  <path d="M17 109 L20 117 L28 120 L20 123 L17 131 L14 123 L6 120 L14 117 Z" fill="#F25C8E" stroke="#FFF2C6" stroke-width="0.7"/>
+  <path d="M223 109 L226 117 L234 120 L226 123 L223 131 L220 123 L212 120 L220 117 Z" fill="#F5B731" stroke="#FFF2C6" stroke-width="0.7"/>
+</svg>

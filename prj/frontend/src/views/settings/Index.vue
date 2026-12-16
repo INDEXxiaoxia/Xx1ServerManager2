@@ -1,5 +1,5 @@
 <script setup>
-import {enabled as backgroundEnabled, opacity as backgroundOpacity, imageName, uploadBackground} from '@/utils/background'
+import {enabled as backgroundEnabled, opacity as backgroundOpacity, applyOpacityToPreset, imageName, uploadBackground} from '@/utils/background'
 const uploadingBackground = ref(false)
 async function selectBackground() {
   if (uploadingBackground.value) return
@@ -237,8 +237,9 @@ async function setPassword() {
           <span class="text-muted">{{ imageName || 'JPG / PNG / WebP' }}</span>
         </el-form-item>
         <el-form-item label="背景图片不透明度">
-          <el-slider v-model="backgroundOpacity" style="width:min(220px,60%)" :disabled="!backgroundEnabled" aria-label="背景图片不透明度" />
-          <span style="margin-left:16px">{{ backgroundOpacity }}%</span>
+          <el-slider v-model="backgroundOpacity" style="width:min(220px,50%)" :disabled="!backgroundEnabled && !applyOpacityToPreset" aria-label="背景图片不透明度" />
+          <span style="margin:0 16px">{{ backgroundOpacity }}%</span>
+          <el-checkbox v-model="applyOpacityToPreset">对预设背景生效</el-checkbox>
         </el-form-item>
         <el-form-item label="主题">
           <el-select v-model="settings.theme" style="width: 200px" @change="onThemeChange">
@@ -408,6 +409,11 @@ async function setPassword() {
   border: 1px solid #555760;
 }
 .theme-dot--sakura { background:linear-gradient(135deg,#956da8 50%,#f3c4d4 50%); }
+.theme-dot--gemini {
+  background: conic-gradient(from 120deg, #74D8FF, #8E9BFF, #C084FC, #F25C8E, #F5B731, #74D8FF);
+  border: 1.5px solid #E8C57B;
+  box-shadow: 0 0 8px rgba(192, 132, 252, .68), 0 0 4px rgba(245, 183, 49, .55);
+}
 .theme-dot--cyber {
   background: radial-gradient(circle at 30% 30%, #21E6FF, #0B0F1A 60%);
   border: 1px solid #21E6FF;

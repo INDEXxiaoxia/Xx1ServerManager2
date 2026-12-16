@@ -4,10 +4,12 @@ const key = 'xx1.background.'
 const storedOpacity = Number(localStorage.getItem(key + 'opacity') ?? 25)
 export const opacity = ref(Number.isFinite(storedOpacity) ? Math.min(100, Math.max(0, storedOpacity)) : 25)
 export const enabled = ref(localStorage.getItem(key + 'enabled') === 'true')
+export const applyOpacityToPreset = ref(localStorage.getItem(key + 'presetOpacity') === 'true')
 export const imageUrl = ref('')
 export const imageName = ref('')
 watch(enabled, value => localStorage.setItem(key + 'enabled', String(value)))
 watch(opacity, value => localStorage.setItem(key + 'opacity', String(value)))
+watch(applyOpacityToPreset, value => localStorage.setItem(key + 'presetOpacity', String(value)))
 
 function imageRecord(file) {
   return new Promise((resolve, reject) => {

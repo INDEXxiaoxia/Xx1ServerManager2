@@ -10,6 +10,9 @@ import {api, events} from '@/api'
 import {themeState, getTerminalTheme} from '@/theme'
 import DirectoryPicker from './DirectoryPicker.vue'
 import QuickPanel from './QuickPanel.vue'
+import GeminiTakeoverPill from '@/components/GeminiTakeoverPill.vue'
+import GeminiTakeoverEffect from '@/components/GeminiTakeoverEffect.vue'
+import {geminiMotionState} from '@/utils/gemini-motion'
 
 // 组件名供 Layout 的 <keep-alive :include> 匹配：切到其他页面时本页不销毁，
 // 终端会话/标签/输出/侧栏状态都继续保留，切回来即原样恢复。
@@ -106,19 +109,36 @@ function playCast() {
 }
 
 const sakura = computed(() => themeState.name === 'sakura')
+const gemini = computed(() => themeState.name === 'gemini')
+const mascotTheme = computed(() => sakura.value || gemini.value)
+const GEMINI_INTRO_MS = 2600
 const resultLabels = {done:'已完成', stopped:'已停止', error:'执行失败', maxrounds:'已达轮次上限'}
 const starResult = ref('')
 const starEntry = ref(false)
+const geminiResult = ref('')
+const geminiEntry = ref(false)
 let lastStarSession = ''
-let resultTimer, entryTimer
+const playedGeminiSessions = new Set()
+let resultTimer, entryTimer, gmResultTimer, gmEntryTimer
 function clearStars() {
   clearTimeout(resultTimer)
   clearTimeout(entryTimer)
   starEntry.value = false
   starResult.value = ''
 }
+function clearGeminiStars() {
+  clearTimeout(gmResultTimer)
+  clearTimeout(gmEntryTimer)
+  geminiEntry.value = false
+  geminiResult.value = ''
+}
 watch([activeKey, sakura], clearStars)
-onBeforeUnmount(clearStars)
+watch([activeKey, gemini], clearGeminiStars)
+onBeforeUnmount(() => {
+  clearStars()
+  clearGeminiStars()
+  geminiMotionState.takeoverActive = false
+})
 
 function onTakeoverUpdate(st) {
   const next = st || {
@@ -140,8 +160,27 @@ function onTakeoverUpdate(st) {
     starResult.value = next.state
     resultTimer = setTimeout(() => { starResult.value = '' }, 1600)
   }
+  const gmKey = next.sessionId ? `${activeKey.value}:${next.sessionId}` : ''
+  if (gemini.value && next.full && !wasFull && (!gmKey || !playedGeminiSessions.has(gmKey))) {
+    clearGeminiStars()
+    if (gmKey) {
+      playedGeminiSessions.add(gmKey)
+      if (playedGeminiSessions.size > 32) playedGeminiSessions.clear()
+    }
+    const startIntro = () => {
+      geminiEntry.value = true
+      gmEntryTimer = setTimeout(() => { geminiEntry.value = false }, GEMINI_INTRO_MS)
+    }
+    if (syncMode.value) setTimeout(startIntro, 80)
+    else startIntro()
+  }
+  if (gemini.value && wasFull && !next.full && resultLabels[next.state]) {
+    clearGeminiStars()
+    geminiResult.value = next.state
+    gmResultTimer = setTimeout(() => { geminiResult.value = '' }, 1800)
+  }
   if (next.full && !wasFull) {
-    if (themeState.name !== 'sakura') playCast()
+    if (!mascotTheme.value) playCast()
     // 接管期间禁止多终端并行：同步模式会自动关掉
     if (syncMode.value) {
       syncMode.value = false
@@ -152,7 +191,7 @@ function onTakeoverUpdate(st) {
   if (!next.full && wasFull) {
     clearCastTimers()
     castPlaying.value = false
-    if (themeState.name !== 'sakura' && !next.busyKeys?.length) ElMessage.success('AI 接管已结束，终端已恢复可操作')
+    if (!mascotTheme.value && !next.busyKeys?.length) ElMessage.success('AI 接管已结束，终端已恢复可操作')
   }
 }
 
@@ -284,7 +323,7 @@ async function initTerminal(key) {
     cursorStyle: 'block',
     // 保留鼠标拖拽选择文本的能力（关掉后左键选择交给 xterm，而不是被应用独占）
     rightClickSelectsWord: false,
-    minimumContrastRatio: themeState.name === 'sakura' ? 4.5 : 1,
+    minimumContrastRatio: mascotTheme.value ? 4.5 : 1,
     theme: getTerminalTheme(themeState.name)
   })
   const fit = new FitAddon()
@@ -881,7 +920,7 @@ async function confirmAdd() {
 watch(() => themeState.name, () => {
   const t = getTerminalTheme(themeState.name)
   terms.forEach(term => {
-    term.options.minimumContrastRatio = themeState.name === 'sakura' ? 4.5 : 1
+    term.options.minimumContrastRatio = mascotTheme.value ? 4.5 : 1
     term.options.theme = t
   })
 })
@@ -943,6 +982,8 @@ onDeactivated(() => {
   closePicker(false)
   unbindGlobalListeners()
   closeMenu()
+  clearGeminiStars()
+  geminiMotionState.takeoverActive = false
 })
 
 onBeforeUnmount(() => {
@@ -998,6 +1039,7 @@ function onGlobalKeydown(ev) {
           <span class="tab-title">{{ t.title }}</span>
           <el-icon v-if="t.connected === false" class="tab-off" title="会话已断开"><WarningFilled /></el-icon>
           <span v-if="sakura && t.key !== activeKey && takeover.busyKeys?.includes(t.key)" title="AI 正在此终端工作">✦</span>
+          <span v-else-if="gemini && t.key !== activeKey && takeover.busyKeys?.includes(t.key)" class="gm-bg-star" title="基米氖正在此后台终端执行" aria-label="后台终端执行中">✦</span>
           <el-icon class="tab-close" :class="{disabled: takeover.busyKeys?.includes(t.key)}" @click.stop="closeTab(t.key)"><Close /></el-icon>
         </div>
         <el-tooltip content="新建终端" placement="bottom">
@@ -1012,6 +1054,17 @@ function onGlobalKeydown(ev) {
             <small v-if="takeoverFull && takeover.maxRounds > 1">{{takeover.round}}/{{takeover.maxRounds}}</small>
             <button v-if="takeoverFull" @click="stopTakeover">停止</button>
           </div>
+          <GeminiTakeoverPill
+            v-else-if="gemini && tabs.length && (overlayVisible || geminiResult)"
+            :active="takeoverFull"
+            :paused="takeover.paused"
+            :pause-kind="takeover.kind"
+            :round="takeover.round"
+            :max-rounds="takeover.maxRounds"
+            :result="geminiResult"
+            :arriving="geminiEntry"
+            @stop="stopTakeover"
+          />
     </div>
 
     <div class="term-main">
@@ -1024,7 +1077,7 @@ function onGlobalKeydown(ev) {
         </div>
         <!-- AI 接管的视觉提示：纯覆盖层（pointer-events 默认穿透），
              不占布局、不改变终端尺寸，因此不需要重新 fit。 -->
-        <div v-if="overlayVisible || (sakura && starResult)" class="tk-overlay" :class="{armed: tkArmed, active: takeoverFull, paused: takeover.paused}">
+        <div v-if="overlayVisible || (sakura && starResult) || (gemini && geminiResult)" class="tk-overlay" :class="{armed: tkArmed, active: takeoverFull, paused: takeover.paused}">
           <!-- 内发光层：靠四条线性渐变贴边发光（中间不遮内容），opacity 做呼吸。
                armed（已选中完全接管、还没开跑）时只有细细一圈；active 时是完整一圈。 -->
           <div v-if="sakura && overlayVisible" class="moe-veil" :style="{'--moe-cast-time': CAST_DURATION + 'ms'}" :class="{intro:starEntry && !takeover.paused, waiting:takeover.paused, standby:tkArmed, operating:takeoverFull && !starEntry && !takeover.paused}" aria-hidden="true">
@@ -1035,7 +1088,17 @@ function onGlobalKeydown(ev) {
             <i v-for="corner in ['tl','tr','bl','br']" :key="corner" class="moe-corner" :class="corner">✦</i>
             <div v-if="starEntry && !takeover.paused" class="moe-cast-title"><span class="starling" data-pose="done"></span>✦ AI 接管启动 ✦</div>
           </div>
-          <template v-if="!sakura">
+          <GeminiTakeoverEffect
+            v-else-if="gemini && (overlayVisible || geminiResult)"
+            :active="takeoverFull"
+            :standby="tkArmed"
+            :paused="takeover.paused"
+            :pause-kind="takeover.kind"
+            :intro="geminiEntry"
+            :round="takeover.round"
+            :result="geminiResult"
+          />
+          <template v-if="!mascotTheme">
           <div class="tk-glow" />
           <!-- 沿边框跑的光：只在真正执行时出现 -->
           <svg v-if="takeoverFull" class="tk-svg" aria-hidden="true">
@@ -1080,7 +1143,7 @@ function onGlobalKeydown(ev) {
           </div>
           </template>
           <!-- 常驻：右上角小徽标，不挡内容 -->
-          <div v-if="takeoverFull && !sakura" class="tk-badge">
+          <div v-if="takeoverFull && !mascotTheme" class="tk-badge">
             <i class="tk-pulse" />
             <span>{{ takeover.maxRounds > 1 ? 'AI 接管中' : 'AI 正在执行' }}</span>
             <span v-if="takeover.round && takeover.maxRounds > 1" class="tk-round">

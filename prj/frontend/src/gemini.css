@@ -1,0 +1,550 @@
+/* ============================================================
+   基米氖 · 星穹魔导殿堂（Gemini Astral Atelier — Final v2）
+   基于 ZipZipPipe 原版基米氖人设 & 评审收敛规范：
+   - 四级工作面材质（天幕 / 导航玻璃 / 高可读工作卡面 / 素净精密面）
+   - 品牌装饰色（香槟金 / 长春花星蓝 / 樱粉紫 / 棱镜青）与运维语义色解耦
+   - 严格限定于 :root[data-theme="gemini"]，零污染其他四套主题与第三方过渡
+   ============================================================ */
+
+:root[data-theme="gemini"] {
+  /* 基础星穹色板 */
+  --paper: #0E1026;
+  --paper-deep: #151838;
+  --card: rgba(18, 20, 48, 0.93);
+  --line: rgba(232, 197, 123, 0.22);
+  --page-bg: #0E1026;
+  --panel-2: rgba(16, 18, 44, 0.94);
+  --hover-bg: rgba(142, 155, 255, 0.14);
+  --header-bg: rgba(15, 17, 42, 0.86);
+  --aside-bg: rgba(14, 16, 40, 0.88);
+  --card-border: rgba(232, 197, 123, 0.26);
+  --card-shadow:
+    0 1px 0 rgba(255, 244, 214, 0.06) inset,
+    0 10px 28px rgba(4, 5, 18, 0.52);
+  --card-shadow-hover:
+    0 1px 0 rgba(255, 244, 214, 0.12) inset,
+    0 14px 36px rgba(4, 5, 18, 0.62),
+    0 0 22px -10px rgba(142, 155, 255, 0.42);
+
+  /* 高对比度文字色（满足深底 WCAG AA/AAA） */
+  --ink: #F5F2FF;
+  --ink-2: #C4BFE0;
+  --ink-3: #958FBA;
+
+  /* 语义色与品牌色 */
+  --blue: #8E9BFF;
+  --blue-deep: #B8C0FF;
+  --blue-soft: rgba(142, 155, 255, 0.18);
+  --pink: #F25C8E;
+  --pink-soft: rgba(242, 92, 142, 0.16);
+  --yellow: #F5B731;
+  --yellow-soft: rgba(245, 183, 49, 0.16);
+  --green: #4FE3B5;
+  --green-soft: rgba(79, 227, 181, 0.15);
+  --red: #F25C8E;
+  --red-soft: rgba(242, 92, 142, 0.17);
+  --violet: #C084FC;
+
+  /* 香槟鎏金 & 棱镜专有变量 */
+  --gm-gold: #E8C57B;
+  --gm-gold-bright: #FFF0C2;
+  --gm-prism: linear-gradient(100deg, #74D8FF 0%, #8E9BFF 36%, #C084FC 70%, #F25C8E 100%);
+
+  /* L4 精密工作面：100% 素净深靛底 */
+  --terminal-bg: #0D0F24;
+  --terminal-fg: #EFEBFF;
+  --terminal-accent: #8E9BFF;
+  --err-fg: #FF87B0;
+
+  /* 杂项光效 */
+  --stat-grad-1: rgba(142, 155, 255, 0.14);
+  --stat-grad-2: rgba(79, 227, 181, 0.14);
+  --stat-grad-3: rgba(242, 92, 142, 0.16);
+  --sel-thumb: rgba(232, 197, 123, 0.28);
+  --sel-thumb-hover: rgba(232, 197, 123, 0.54);
+  --halo-1: rgba(142, 155, 255, 0.12);
+  --halo-2: rgba(242, 92, 142, 0.10);
+  --blue-glow: rgba(110, 126, 255, 0.34);
+  --blue-glow-strong: rgba(142, 155, 255, 0.48);
+  --blue-focus: rgba(142, 155, 255, 0.24);
+  --blue-soft-glow: rgba(142, 155, 255, 0.24);
+
+  /* Element Plus 语义色映射 */
+  --el-color-primary: #8E9BFF;
+  --el-color-primary-light-3: #7582E0;
+  --el-color-primary-light-5: #5E69BA;
+  --el-color-primary-light-7: #485194;
+  --el-color-primary-light-8: #3C447F;
+  --el-color-primary-light-9: #2F3668;
+  --el-color-primary-dark-2: #B4BEFF;
+
+  --el-color-success: #4FE3B5;
+  --el-color-success-light-3: #3EC29B;
+  --el-color-success-light-5: #329F7F;
+  --el-color-success-light-7: #277B64;
+  --el-color-success-light-8: #216654;
+  --el-color-success-light-9: #1B5244;
+  --el-color-success-dark-2: #80F0CC;
+
+  --el-color-warning: #F5B731;
+  --el-color-warning-light-3: #D19C2B;
+  --el-color-warning-light-5: #AC8026;
+  --el-color-warning-light-7: #856421;
+  --el-color-warning-light-8: #6F541E;
+  --el-color-warning-light-9: #59441A;
+  --el-color-warning-dark-2: #FFD066;
+
+  --el-color-danger: #F25C8E;
+  --el-color-danger-light-3: #CF4F7B;
+  --el-color-danger-light-5: #AB4267;
+  --el-color-danger-light-7: #853553;
+  --el-color-danger-light-8: #6F2D47;
+  --el-color-danger-light-9: #59253B;
+  --el-color-danger-dark-2: #FF87B0;
+
+  --el-color-error: #F25C8E;
+  --el-color-error-light-3: #CF4F7B;
+  --el-color-error-light-5: #AB4267;
+  --el-color-error-light-7: #853553;
+  --el-color-error-light-8: #6F2D47;
+  --el-color-error-light-9: #59253B;
+  --el-color-error-dark-2: #FF87B0;
+
+  --el-color-info: #B0AACF;
+  --el-color-info-light-3: #928CB3;
+  --el-color-info-light-5: #777196;
+  --el-color-info-light-7: #5D5878;
+  --el-color-info-light-8: #4E4966;
+  --el-color-info-light-9: #3E3A54;
+  --el-color-info-dark-2: #CEC9E8;
+
+  /* Element Plus 基础表面 */
+  --el-text-color-primary: #F5F2FF;
+  --el-text-color-regular: #DDD8F2;
+  --el-text-color-secondary: #B0AACF;
+  --el-text-color-placeholder: #847EA8;
+  --el-text-color-disabled: #5D577F;
+  --el-border-color: rgba(168, 160, 232, 0.28);
+  --el-border-color-light: rgba(168, 160, 232, 0.22);
+  --el-border-color-lighter: rgba(168, 160, 232, 0.15);
+  --el-border-color-extra-light: rgba(168, 160, 232, 0.09);
+  --el-bg-color: #151838;
+  --el-bg-color-page: #0E1026;
+  --el-bg-color-overlay: #181B3E;
+  --el-fill-color: rgba(142, 155, 255, 0.14);
+  --el-fill-color-light: rgba(142, 155, 255, 0.10);
+  --el-fill-color-lighter: rgba(142, 155, 255, 0.07);
+  --el-fill-color-extra-light: rgba(142, 155, 255, 0.05);
+  --el-fill-color-dark: rgba(142, 155, 255, 0.18);
+  --el-fill-color-darker: rgba(142, 155, 255, 0.22);
+  --el-fill-color-blank: #121532;
+  --el-mask-color: rgba(10, 11, 28, 0.70);
+  --el-mask-color-extra-light: rgba(10, 11, 28, 0.38);
+  color-scheme: dark;
+
+  --el-box-shadow: 0 14px 36px rgba(4, 5, 18, 0.68), 0 0 22px -10px rgba(142, 155, 255, 0.34);
+  --el-box-shadow-light: 0 6px 18px rgba(4, 5, 18, 0.54);
+  --el-box-shadow-lighter: 0 3px 12px rgba(4, 5, 18, 0.42);
+  --el-table-header-text-color: #C4BCE4;
+}
+
+/* ---------- L1 天幕容器（实际壁纸/用户自定义背景由 GeminiBackdrop.vue 统一决策） ---------- */
+:root[data-theme="gemini"] #app {
+  background: transparent;
+}
+:root[data-theme="gemini"] #app::before,
+:root[data-theme="gemini"] #app::after {
+  display: none;
+}
+:root[data-theme="gemini"] body {
+  background-color: #0E1026;
+}
+:root[data-theme="gemini"] .layout,
+:root[data-theme="gemini"] .el-main,
+:root[data-theme="gemini"] .main {
+  background-color: transparent;
+}
+:root[data-theme="gemini"] .layout {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- L2 导航玻璃（侧栏 88% / 顶栏 86% 深靛毛玻璃） ---------- */
+:root[data-theme="gemini"] .aside {
+  background: linear-gradient(180deg, rgba(16, 18, 44, 0.90), rgba(13, 15, 38, 0.94));
+  border-right: 1px solid rgba(232, 197, 123, 0.24);
+  box-shadow: 4px 0 24px rgba(4, 5, 18, 0.46);
+}
+:root[data-theme="gemini"] .header {
+  background: linear-gradient(90deg, rgba(16, 18, 44, 0.88), rgba(24, 20, 52, 0.86));
+  border-bottom: 1px solid rgba(232, 197, 123, 0.22);
+}
+@supports (backdrop-filter: blur(12px)) {
+  :root[data-theme="gemini"] .aside {
+    background: linear-gradient(180deg, rgba(16, 18, 44, 0.84), rgba(13, 15, 38, 0.90));
+    backdrop-filter: blur(14px) saturate(135%);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+  }
+  :root[data-theme="gemini"] .header {
+    background: linear-gradient(90deg, rgba(16, 18, 44, 0.82), rgba(24, 20, 52, 0.80));
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+  }
+}
+
+/* ---------- 品牌 Logo & 导航菜单 ---------- */
+:root[data-theme="gemini"] .logo {
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 1px solid rgba(232, 197, 123, 0.18);
+  background: linear-gradient(95deg, rgba(142, 155, 255, 0.10), rgba(192, 132, 252, 0.08), transparent);
+}
+:root[data-theme="gemini"] .gemini-brand-emblem {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: url('./assets/gemini/emblem.svg') center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(142, 155, 255, 0.55));
+}
+:root[data-theme="gemini"] .logo h2 {
+  min-width: 0;
+  background: linear-gradient(95deg, #FFF2CC 0%, #A9B8FF 45%, #E0B2FF 82%, #FFA2C8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme="gemini"] .header-title {
+  color: #F7F3FF;
+}
+:root[data-theme="gemini"] .header-title::before {
+  background: linear-gradient(180deg, #F25C8E, #F5B731);
+  box-shadow: 0 0 6px rgba(245, 183, 49, 0.65);
+}
+
+:root[data-theme="gemini"] .menu .el-menu-item {
+  height: clamp(30px, 4.3vh, 41px);
+  line-height: 1.2;
+  margin: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+:root[data-theme="gemini"] .menu .el-menu-item:hover {
+  background: rgba(142, 155, 255, 0.13);
+  border-color: rgba(232, 197, 123, 0.20);
+  color: #FFFFFF;
+}
+:root[data-theme="gemini"] .menu .el-menu-item.is-active {
+  background: linear-gradient(100deg, rgba(114, 130, 245, 0.28) 0%, rgba(164, 114, 240, 0.24) 68%, rgba(232, 197, 123, 0.10) 100%);
+  border-color: rgba(232, 197, 123, 0.44);
+  color: #FFFDF7;
+  font-weight: 600;
+}
+:root[data-theme="gemini"] .menu .el-menu-item.is-active::before {
+  background: linear-gradient(180deg, #F25C8E, #F5B731);
+}
+:root[data-theme="gemini"] .menu .el-menu-item.is-active::after {
+  content: '';
+  margin-left: auto;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  background: url('./assets/gemini/prism-star.svg') center / contain no-repeat;
+}
+
+/* ---------- L3 高可读工作卡面（92~96% 深靛，避免亮背景穿字） ---------- */
+:root[data-theme="gemini"] .card,
+:root[data-theme="gemini"] .tool-card {
+  background: rgba(18, 20, 48, 0.92);
+  border-color: rgba(232, 197, 123, 0.24);
+  border-radius: 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+@supports (backdrop-filter: blur(6px)) {
+  :root[data-theme="gemini"] .card,
+  :root[data-theme="gemini"] .tool-card {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+}
+:root[data-theme="gemini"] .card:hover {
+  border-color: rgba(232, 197, 123, 0.42);
+}
+:root[data-theme="gemini"] .card-title {
+  color: #FAF6FF;
+}
+:root[data-theme="gemini"] .card-title::before {
+  background: linear-gradient(180deg, #F25C8E, #F5B731);
+}
+
+/* L4 精密工作面：对话框 / 抽屉 / 通知 / 编辑器 / 终端 100% 素净深靛 */
+:root[data-theme="gemini"] .el-dialog,
+:root[data-theme="gemini"] .el-drawer,
+:root[data-theme="gemini"] .el-message,
+:root[data-theme="gemini"] .el-message-box {
+  background: #141736;
+  border: 1px solid rgba(232, 197, 123, 0.30);
+}
+:root[data-theme="gemini"] .el-dialog__header {
+  border-bottom: 1px solid rgba(232, 197, 123, 0.20);
+  margin-bottom: 12px;
+}
+
+/* 按钮对比度达标（主按钮深星蓝紫渐变 >=5.2:1，危险按钮深宝石红配纯白字） */
+:root[data-theme="gemini"] .el-button--primary:not(.is-plain):not(.is-text):not(.is-link) {
+  background: linear-gradient(108deg, #4E5CE6 0%, #7C4EE0 100%);
+  border: 1px solid rgba(232, 197, 123, 0.48);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(78, 92, 230, 0.35);
+}
+:root[data-theme="gemini"] .el-button--primary:not(.is-plain):not(.is-text):not(.is-link):hover {
+  background: linear-gradient(108deg, #5E6CF0 0%, #8E60EA 100%);
+  border-color: rgba(255, 240, 194, 0.72);
+  box-shadow: 0 6px 18px rgba(110, 126, 255, 0.44);
+}
+:root[data-theme="gemini"] .el-button--danger:not(.is-plain):not(.is-text):not(.is-link) {
+  background: #B82958;
+  border-color: #D44272;
+  color: #FFFFFF;
+}
+:root[data-theme="gemini"] .el-button--danger:not(.is-plain):not(.is-text):not(.is-link):hover {
+  background: #CC3366;
+  border-color: #F25C8E;
+}
+
+/* Signature Detail: 双子异色键盘焦点环（左宝石红 × 右琥珀金 + 长春花蓝主环，180ms 单次过渡） */
+:root[data-theme="gemini"] .el-input__wrapper.is-focus,
+:root[data-theme="gemini"] .el-select__wrapper.is-focused,
+:root[data-theme="gemini"] .el-textarea__inner:focus {
+  box-shadow:
+    0 0 0 1.5px #8E9BFF inset,
+    -5px 0 10px -3px rgba(242, 92, 142, 0.55),
+    5px 0 10px -3px rgba(245, 183, 49, 0.55);
+  transition: box-shadow 0.18s ease-out;
+}
+
+/* 表格与标签页 */
+:root[data-theme="gemini"] .el-table {
+  --el-table-border-color: rgba(168, 160, 232, 0.16);
+  --el-table-header-bg-color: #191C42;
+  --el-table-row-hover-bg-color: rgba(142, 155, 255, 0.12);
+  --el-table-bg-color: rgba(16, 18, 44, 0.94);
+  --el-table-tr-bg-color: rgba(16, 18, 44, 0.94);
+}
+:root[data-theme="gemini"] .el-tabs__active-bar {
+  background: var(--gm-prism);
+}
+
+/* ---------- 总览页统计卡（纯色等宽数字，零跳动） & 服务器卡片 ---------- */
+:root[data-theme="gemini"] .stat-card {
+  border: 1px solid rgba(232, 197, 123, 0.26);
+  background: linear-gradient(145deg, rgba(22, 25, 58, 0.94), rgba(16, 18, 44, 0.94));
+}
+:root[data-theme="gemini"] .stat-card .num {
+  color: #F5F2FF;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="gemini"] .stat-card.success .num {
+  color: #4FE3B5;
+}
+:root[data-theme="gemini"] .stat-card.danger .num {
+  color: #FF87B0;
+}
+:root[data-theme="gemini"] .server-card {
+  border: 1px solid rgba(232, 197, 123, 0.22);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+:root[data-theme="gemini"] .server-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(232, 197, 123, 0.46);
+  box-shadow: var(--card-shadow-hover);
+}
+
+/* ---------- 解锁页：午夜观星台 + 旋转星盘 + 弯月打盹 Q 版（sleep.webp） ---------- */
+:root[data-theme="gemini"] .unlock-wrap {
+  background-color: #0E1026;
+  background-image: url('./assets/gemini/astral-bg.webp');
+  background-size: cover;
+  background-position: right bottom;
+}
+:root[data-theme="gemini"] .unlock-wrap::before {
+  content: '';
+  position: absolute;
+  width: min(560px, 82vmin);
+  height: min(560px, 82vmin);
+  background: url('./assets/gemini/astrolabe.svg') center / contain no-repeat;
+  opacity: 0.22;
+  animation: gm-astrolabe-spin 72s linear infinite;
+  pointer-events: none;
+}
+:root[data-theme="gemini"] .unlock-card {
+  border: 1px solid rgba(232, 197, 123, 0.42);
+  background: rgba(18, 20, 48, 0.92);
+  box-shadow:
+    0 24px 64px rgba(4, 5, 18, 0.72),
+    inset 0 1px 0 rgba(255, 240, 194, 0.16);
+}
+:root[data-theme="gemini"] .unlock-gemini {
+  display: block;
+  width: 158px;
+  height: 158px;
+  margin: -18px auto 6px;
+  background: url('./assets/gemini/sleep.webp') center / contain no-repeat;
+  animation: gm-sleep-breathe 4.6s ease-in-out infinite;
+  filter: drop-shadow(0 8px 18px rgba(6, 8, 24, 0.65));
+}
+@media (max-height: 650px) {
+  :root[data-theme="gemini"] .unlock-gemini {
+    width: 96px;
+    height: 96px;
+  }
+}
+:root[data-theme="gemini"] .unlock-card .brand {
+  background: linear-gradient(95deg, #FFF2CC, #A9B8FF 50%, #E0B2FF 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- 编辑器 / 日志高亮 / 传输浮球 / 成功棱镜折射 ---------- */
+:root[data-theme="gemini"] .editor-area,
+:root[data-theme="gemini"] .editor-gutter {
+  background: #0D0F24;
+  color: #EFEBFF;
+}
+:root[data-theme="gemini"] .log-match {
+  background: #F5B731;
+  color: #141226;
+}
+:root[data-theme="gemini"] .transfer-float .el-icon {
+  color: #E8C57B;
+  vertical-align: middle;
+}
+:root[data-theme="gemini"] .transfer-item[data-status="success"] strong::after {
+  content: '';
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-left: 5px;
+  vertical-align: -2px;
+  background: url('./assets/gemini/prism-star.svg') center / contain no-repeat;
+  animation: gm-prism-flash 0.34s ease-out both;
+}
+
+/* ---------- 终端标签栏 & 后台状态星徽 ---------- */
+:root[data-theme="gemini"] .term-tabs {
+  min-width: 0;
+  flex: 1;
+}
+:root[data-theme="gemini"] .term-tabbar {
+  background: #141738;
+  border-bottom: 1px solid rgba(232, 197, 123, 0.24);
+  color: #E5E0FF;
+}
+:root[data-theme="gemini"] .term-tab {
+  color: #B4ADD8;
+  border-color: rgba(232, 197, 123, 0.20);
+}
+:root[data-theme="gemini"] .term-tab:not(.active):hover {
+  background: rgba(142, 155, 255, 0.14);
+  color: #FFFFFF;
+}
+:root[data-theme="gemini"] .term-tab.active {
+  background: linear-gradient(100deg, rgba(114, 130, 245, 0.28), rgba(164, 114, 240, 0.26));
+  border-color: rgba(232, 197, 123, 0.48);
+  color: #FFFDF7;
+}
+:root[data-theme="gemini"] .gm-bg-star {
+  color: #8E9BFF;
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+/* ---------- 空态 & 全局 Loading 遮罩（原创 Q 版 + 真静态降级） ---------- */
+:root[data-theme="gemini"] .el-empty__image {
+  background: url('./assets/gemini/idle-static.webp') center / contain no-repeat;
+  aspect-ratio: 1;
+  max-width: 118px;
+  filter: drop-shadow(0 6px 14px rgba(5, 6, 20, 0.55));
+}
+:root[data-theme="gemini"] .el-empty__image svg {
+  visibility: hidden;
+}
+:root[data-theme="gemini"] .el-loading-mask {
+  background: rgba(12, 13, 34, 0.72);
+  --gemini-loader-size: clamp(76px, 11vh, 108px);
+}
+:root[data-theme="gemini"] .el-loading-spinner {
+  top: 50%;
+  transform: translateY(-50%);
+  margin-top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+:root[data-theme="gemini"] .el-loading-spinner > .circular {
+  display: none;
+}
+:root[data-theme="gemini"] .el-loading-spinner::before,
+:root[data-theme="gemini"] .dt-volume-loading::before {
+  content: '';
+  width: var(--gemini-loader-size, 88px);
+  height: var(--gemini-loader-size, 88px);
+  background: url('./assets/gemini/work.webp') center / contain no-repeat;
+  filter: drop-shadow(0 4px 14px rgba(142, 155, 255, 0.38));
+}
+:root[data-theme="gemini"] .el-loading-spinner::after {
+  content: '✦ 星盘运算中 ✦';
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #FFF4D2;
+  background: #1B1E48;
+  border: 1px solid rgba(232, 197, 123, 0.52);
+  border-radius: 999px;
+  padding: 2px 12px;
+}
+:root[data-theme="gemini"] .el-loading-spinner .el-loading-text {
+  margin: 0;
+  color: #C4BFE0;
+  font-size: 12px;
+}
+:root[data-theme="gemini"] .el-table:has(.el-loading-mask) .el-table__empty-block {
+  min-height: 160px;
+}
+:root[data-theme="gemini"] .dt-volume-loading .el-icon {
+  display: none;
+}
+
+/* ---------- 动画关键帧 ---------- */
+@keyframes gm-astrolabe-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes gm-sleep-breathe {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes gm-prism-flash {
+  0%   { opacity: 0; transform: scale(0.5) rotate(-25deg); }
+  55%  { opacity: 1; transform: scale(1.25) rotate(8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* 真静态降级：不覆盖第三方组件过渡，仅停止 Gemini 专属动画并切换真静态 WebP */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="gemini"] .unlock-wrap::before,
+  :root[data-theme="gemini"] .unlock-gemini,
+  :root[data-theme="gemini"] .gb-meteor,
+  :root[data-theme="gemini"] .gb-star,
+  :root[data-theme="gemini"] .gc-astrolabe,
+  :root[data-theme="gemini"] .gc-orb-ring {
+    animation: none !important;
+  }
+  :root[data-theme="gemini"] .el-loading-spinner::before,
+  :root[data-theme="gemini"] .dt-volume-loading::before {
+    background-image: url('./assets/gemini/work-static.webp');
+  }
+}

@@ -7,7 +7,8 @@ export const THEMES = [
   {name: 'light', label: '光明模式'},
   {name: 'dark', label: '黑暗模式'},
   {name: 'cyber', label: '赛博朋克'},
-  {name: 'sakura', label: '萌化主题'}
+  {name: 'sakura', label: '萌化主题'},
+  {name: 'gemini', label: '基米氖'}
 ]
 
 const STORAGE_KEY = 'sm2_theme'
@@ -38,6 +39,7 @@ export function applyTheme(name) {
 
 // 各主题 init 背景（防首屏闪白时底色跳变）
 export const THEME_BG = {
+  gemini: '#0E1026',
   sakura: '#FAF6F3',
   light: '#F5F4F1',
   dark: '#1D1E24',
@@ -46,6 +48,17 @@ export const THEME_BG = {
 
 // ---------- ECharts 主题配色 ----------
 export function getChartTheme(name) {
+  if (name === 'gemini') {
+    return {
+      axis: '#A9A3CE',
+      line: '#33366A',
+      split: 'rgba(232,197,123,.13)',
+      tooltipBg: 'rgba(18,20,48,.96)',
+      tooltipBorder: 'rgba(232,197,123,.52)',
+      tooltipText: '#F5F2FF',
+      series: {cpu: '#8E9BFF', mem: '#4FE3B5', disk: '#F5B731', net: '#74D8FF'}
+    }
+  }
   if (name === 'sakura') return {
     axis: '#736278', line: '#DDCEDF', split: '#EDE3EB',
     tooltipBg:'#FFFCFA', tooltipBorder:'#D9C4DE', tooltipText:'#332B40',
@@ -88,6 +101,7 @@ export function getChartTheme(name) {
 // 每块磁盘固定一色：'/' 恒用第 1 色（与"磁盘"语义色一致），其余按挂载点字母序取后续颜色，
 // 保证同一挂载点在监控页列表、折线图、总览迷你条里颜色一致。
 const DISK_PALETTE = {
+  gemini: ['#F5B731', '#8E9BFF', '#4FE3B5', '#74D8FF', '#C084FC', '#F25C8E'],
   sakura: ['#B78136','#8060A4','#448373','#B85F86','#587DB5','#84685C'],
   light: ['#C79E4F', '#5780A9', '#67947A', '#C58A98', '#9B7FB8', '#8F919B'],
   dark: ['#D0A85C', '#6C9FD6', '#7FBA96', '#D294A3', '#A88FD0', '#8B8F9A'],
@@ -118,6 +132,31 @@ export function usageColor(pct) {
 
 // ---------- xterm 终端主题配色（其余配色键由 xterm 默认补齐） ----------
 export function getTerminalTheme(name) {
+  if (name === 'gemini') {
+    return {
+      background: '#0D0F24',
+      foreground: '#EFEBFF',
+      cursor: '#F5B731',
+      cursorAccent: '#0D0F24',
+      selectionBackground: 'rgba(142,155,255,.30)',
+      black: '#151838',
+      red: '#F25C8E',
+      green: '#4FE3B5',
+      yellow: '#F5B731',
+      blue: '#8E9BFF',
+      magenta: '#C084FC',
+      cyan: '#74D8FF',
+      white: '#EFEBFF',
+      brightBlack: '#5E5985',
+      brightRed: '#FF8AB8',
+      brightGreen: '#82F2CE',
+      brightYellow: '#FFE08A',
+      brightBlue: '#B8C2FF',
+      brightMagenta: '#E0B8FF',
+      brightCyan: '#A8EAFF',
+      brightWhite: '#FFFFFF'
+    }
+  }
   if (name === 'sakura') return {
     background:'#211D2A', foreground:'#F1ECF4', cursor:'#FFD4E4', cursorAccent:'#211D2A',
     selectionBackground:'#58455F', black:'#302737', red:'#FF9BA9', green:'#94D7B8',

@@ -3,6 +3,8 @@ import {backgroundStyle} from '@/utils/background'
 import {themeState} from '@/theme'
 import ForwardCenter from "@/components/ForwardCenter.vue"
 import TransferCenter from "@/components/TransferCenter.vue"
+import GeminiBackdrop from "@/components/GeminiBackdrop.vue"
+import GeminiCompanion from "@/components/GeminiCompanion.vue"
 import {computed, ref, watch, onMounted, onBeforeUnmount} from 'vue'
 import {scheduleUpdateChecks} from '@/utils/updates'
 import {useRoute,useRouter} from 'vue-router'
@@ -65,7 +67,12 @@ const menus = [
 // 子路由（如 /batch/upload）也要高亮对应的父级菜单
 const activeMenu = computed(() => route.path)
 const currentTitle = computed(() => route.meta.title || 'Xx1ServerManager2')
-const asideWidth = computed(() => (collapsed.value ? '64px' : themeState.name === 'sakura' ? 'clamp(158px, 18vw, 234px)' : '200px'))
+const asideWidth = computed(() => (
+  collapsed.value ? '64px'
+    : themeState.name === 'gemini' ? 'clamp(192px, 18.5vw, 240px)'
+      : themeState.name === 'sakura' ? 'clamp(158px, 18vw, 234px)'
+        : '200px'
+))
 
 const poses = ['idle', 'work', 'done']
 const pose = ref(0)
@@ -105,12 +112,14 @@ async function lock() {
 </script>
 
 <template>
+  <GeminiBackdrop />
   <el-container class="layout">
     <el-aside :width="asideWidth" class="aside">
       <div class="logo">
         <span v-if="themeState.name === 'sakura'" class="moe-brand-bell" aria-hidden="true" />
+        <span v-else-if="themeState.name === 'gemini'" class="gemini-brand-emblem" aria-hidden="true" />
         <h2 v-show="!collapsed">Xx1ServerManager2</h2>
-        <span v-show="collapsed && themeState.name !== 'sakura'" class="logo-mini" title="Xx1ServerManager2">X2</span>
+        <span v-show="collapsed && themeState.name !== 'sakura' && themeState.name !== 'gemini'" class="logo-mini" title="Xx1ServerManager2">X2</span>
       </div>
       <el-menu :default-active="activeMenu" router class="menu" :collapse="collapsed" :collapse-transition="false">
         <el-menu-item v-for="m in menus" :key="m.path" :index="m.path" :title="m.title">
@@ -119,6 +128,7 @@ async function lock() {
         </el-menu-item>
       </el-menu>
       <div v-if="themeState.name === 'sakura' && !collapsed" class="starling-station"><Transition name="moe-postcard"><span :key="pose" class="moe-postcard" :data-pose="poses[pose]" aria-hidden="true"></span></Transition></div>
+      <GeminiCompanion v-else-if="themeState.name === 'gemini'" :aside-collapsed="collapsed" />
     </el-aside>
 
     <el-container>

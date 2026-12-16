@@ -48,6 +48,23 @@
         --art: #e6c8e8;
         --art2: #fff6f2;
       }
+      main[data-theme='gemini'] {
+        --face: #121432;
+        --ink: #f5f2ff;
+        --edge: #e8c57b;
+        --art: #8e9bff;
+        --art2: #1c1b48;
+        --state: #4fe3b5;
+        background: linear-gradient(115deg, #10122c 0%, #1b1d4a 62%, #2c1e52 100%);
+        box-shadow: inset 0 0 20px rgba(142, 155, 255, 0.22);
+      }
+      main[data-theme='gemini'][data-alert='true'] {
+        --edge: #f25c8e;
+        --state: #f5b731;
+      }
+      main[data-theme='gemini'] .art img {
+        background: transparent;
+      }
       main[data-alert='true'] {
         --edge: color-mix(in srgb, var(--art) 40%, #ff847f);
         --state: #cf4e51;
@@ -168,7 +185,11 @@
                 ? alarm
                   ? 'panic.webp'
                   : 'normal.webp'
-                : '')
+                : d.Theme === 'gemini'
+                  ? alarm
+                    ? 'gemini-panic.webp'
+                    : 'gemini-normal.webp'
+                  : '')
           $('main').dataset.theme = d.Theme || 'light'
           $('main').dataset.alert = alarm
           const pic = $('img')

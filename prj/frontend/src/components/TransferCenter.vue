@@ -23,7 +23,7 @@ const names = {queued:'排队中',running:'上传中',cancelling:'取消中',can
 function bytes(n) { return n >= 1048576 ? (n/1048576).toFixed(1)+' MB' : (n/1024).toFixed(1)+' KB' }
 </script>
 <template>
-  <button v-if="store.tasks.length || batchTasks.length" class="task-float transfer-float" @click="store.visible = true"><el-icon v-if="themeState.name === 'sakura'"><BellFilled /></el-icon><template v-else>↑</template> 上传任务 {{ active ? '('+active+')' : '' }}</button>
+  <button v-if="store.tasks.length || batchTasks.length" class="task-float transfer-float" @click="store.visible = true"><el-icon v-if="themeState.name === 'sakura' || themeState.name === 'gemini'"><BellFilled /></el-icon><template v-else>↑</template> 上传任务 {{ active ? '('+active+')' : '' }}</button>
   <el-drawer :close-on-click-modal="false" :close-on-press-escape="false" v-model="store.visible" title="上传任务" size="420px" append-to-body>
     <p class="text-muted">切换页面不影响上传。失败可重新上传；关闭应用会中断任务。</p>
     <el-button size="small" @click="clearFinished">清除已结束任务</el-button>
