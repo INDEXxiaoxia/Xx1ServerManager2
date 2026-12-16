@@ -23,7 +23,7 @@
       @check="handleCheck"
     >
       <template #default="{data}">
-        <span class="tree-node" v-bind="data.type === 'group' ? dragRow(treeData, 'groups', data) : dragRow(servers, 'servers', data)">
+        <span class="tree-node" v-bind="nodeDragAttrs(data)">
           <el-icon v-if="data.type === 'group'" class="node-icon"><Folder /></el-icon>
           <el-icon v-else class="node-icon"><Monitor /></el-icon>
           <span class="node-label">{{ data.label }}</span>
@@ -67,6 +67,20 @@ const treeData = computed(() => {
 
 function toNode(s) {
   return {id: s.id, label: s.name, type: 'server', host: s.host, server: s}
+}
+
+function nodeTitle(data) {
+  if (data.type === 'server') {
+    return data.host ? `${data.label} (${data.host})` : data.label
+  }
+  return data.label || ''
+}
+
+function nodeDragAttrs(data) {
+  const base = data.type === 'group'
+    ? dragRow(treeData.value, 'groups', data)
+    : dragRow(servers.value, 'servers', data)
+  return {...base, title: nodeTitle(data)}
 }
 
 const selectedCount = computed(() => checkedNodes.value.filter(n => n.type === 'server').length)

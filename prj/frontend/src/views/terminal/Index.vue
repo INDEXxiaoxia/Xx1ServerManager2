@@ -8,6 +8,8 @@ import {FitAddon} from '@xterm/addon-fit'
 import 'xterm/css/xterm.css'
 import {api, events} from '@/api'
 import {themeState, getTerminalTheme} from '@/theme'
+import {ordered} from '@/utils/list-order'
+import {groupIdOf, orderedGroups} from '@/utils/groups'
 import DirectoryPicker from './DirectoryPicker.vue'
 import QuickPanel from './QuickPanel.vue'
 import GeminiTakeoverPill from '@/components/GeminiTakeoverPill.vue'
@@ -20,12 +22,15 @@ defineOptions({name: 'TerminalPage'})
 
 const route = useRoute()
 const servers = ref([])
+const groups = ref([])
 const tabs = ref([])         // {key, serverId, serverName, title, termId, connected}
 const activeKey = ref('')
 const terms = new Map()      // key -> xterm instance
 const fitAddons = new Map()  // key -> fit addon
 const dialogVisible = ref(false)
+const dialogMode = ref('single') // 'single' | 'group'
 const selectedServer = ref(localStorage.getItem('xx1.terminal.server') || '')
+const selectedGroup = ref('')
 watch(selectedServer, id => localStorage.setItem('xx1.terminal.server', id || ''))
 const terminalZoom = ref(100)
 function zoomTerminal(delta) {
@@ -33,6 +38,61 @@ function zoomTerminal(delta) {
   for (const term of terms.values()) term.options.fontSize = 13 * terminalZoom.value / 100
   nextTick(refitAll)
 }
+
+// 同步操作自定义网格（窗口数超过 4 个时显示行列输入栏，支持手动输入几行几列）
+const syncMode = ref(false)
+const syncRows = ref(2)
+const syncCols = ref(3)
+const syncRowsInput = ref('2')
+const syncColsInput = ref('3')
+const useCustomSyncGrid = computed(() => syncMode.value && tabs.value.length > 4)
+const syncGridStyle = computed(() => (
+  useCustomSyncGrid.value ? {'--sync-rows': syncRows.value, '--sync-cols': syncCols.value} : null
+))
+function clampGridDim(val, fallback) {
+  const n = parseInt(String(val), 10)
+  if (!Number.isFinite(n)) return fallback
+  return Math.max(1, Math.min(8, n))
+}
+function onSyncRowsInput(e) {
+  const raw = e.target.value
+  syncRowsInput.value = raw
+  const n = parseInt(raw, 10)
+  if (Number.isFinite(n) && n >= 1 && n <= 8) {
+    syncRows.value = n
+    nextTick(refitAll)
+  }
+}
+function onSyncColsInput(e) {
+  const raw = e.target.value
+  syncColsInput.value = raw
+  const n = parseInt(raw, 10)
+  if (Number.isFinite(n) && n >= 1 && n <= 8) {
+    syncCols.value = n
+    nextTick(refitAll)
+  }
+}
+function normalizeSyncGrid() {
+  syncRows.value = clampGridDim(syncRowsInput.value, syncRows.value)
+  syncCols.value = clampGridDim(syncColsInput.value, syncCols.value)
+  syncRowsInput.value = String(syncRows.value)
+  syncColsInput.value = String(syncCols.value)
+  nextTick(refitAll)
+}
+watch(() => [syncMode.value, tabs.value.length > 4], () => {
+  if (syncMode.value) nextTick(refitAll)
+})
+
+const groupOptions = computed(() => {
+  const svs = ordered(servers.value, 'servers')
+  return ordered(orderedGroups(svs, groups.value), 'groups')
+    .map(g => {
+      const list = g.isUngrouped ? svs.filter(s => !groupIdOf(s)) : svs.filter(s => groupIdOf(s) === g.id)
+      return {id: g.id, name: g.name, color: g.color || '', servers: list}
+    })
+    .filter(g => g.servers.length > 0)
+})
+const currentGroupOption = computed(() => groupOptions.value.find(g => g.id === selectedGroup.value) || null)
 const draggedTab = ref('')
 function reorderTab(target) {
   const from = tabs.value.findIndex(t => t.key === draggedTab.value)
@@ -59,8 +119,6 @@ function initialSidebarTab() {
 const sidebarTab = ref(initialSidebarTab())
 const sidebarOpen = computed(() => !!sidebarTab.value)
 watch(sidebarTab, (v) => localStorage.setItem(SIDEBAR_TAB_KEY, v))
-
-const syncMode = ref(false)
 
 // ---- AI 接管状态 ----
 // AI 面板把状态转交上来：full 表示"完全接管"。此时锁住终端（标签/键盘/粘贴），
@@ -242,8 +300,19 @@ const menuEl = ref(null)
 // 先渲染再量尺寸，量完才显示：否则菜单会先在光标处闪一下再跳回边界内
 const menuReady = ref(false)
 
+// 标签页右键菜单（关闭本窗口 / 关闭左侧 / 关闭右侧 / 关闭全部）
+const tabMenuVisible = ref(false)
+const tabMenuKey = ref('')
+const tabMenuPos = ref({x: 0, y: 0})
+const tabMenuEl = ref(null)
+const tabMenuReady = ref(false)
+const tabMenuIndex = computed(() => tabs.value.findIndex(t => t.key === tabMenuKey.value))
+const tabMenuBusy = computed(() => !!takeover.value.busyKeys?.includes(tabMenuKey.value))
+
 async function loadServers() {
-  servers.value = await api.listServers()
+  const [svs, gs] = await Promise.all([api.listServers(), api.listGroups()])
+  servers.value = svs || []
+  groups.value = gs || []
 }
 
 async function openRouteTerminal() {
@@ -829,6 +898,7 @@ function onPasteEvent(ev) {
 const MENU_MARGIN = 8
 
 function openMenu(ev, term) {
+  closeTabMenu()
   hasSelection.value = !!term.getSelection()
   menuReady.value = false
   menuPos.value = {x: ev.clientX, y: ev.clientY}
@@ -853,6 +923,36 @@ function openMenu(ev, term) {
 function closeMenu() {
   menuVisible.value = false
   menuReady.value = false
+  closeTabMenu()
+}
+
+function openTabMenu(ev, key) {
+  menuVisible.value = false
+  menuReady.value = false
+  tabMenuKey.value = key
+  tabMenuReady.value = false
+  tabMenuPos.value = {x: ev.clientX, y: ev.clientY}
+  tabMenuVisible.value = true
+  nextTick(() => {
+    const el = tabMenuEl.value
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    let x = ev.clientX
+    let y = ev.clientY
+    if (x + r.width + MENU_MARGIN > window.innerWidth) x = ev.clientX - r.width
+    if (y + r.height + MENU_MARGIN > window.innerHeight) y = ev.clientY - r.height
+    tabMenuPos.value = {
+      x: Math.max(MENU_MARGIN, Math.min(x, window.innerWidth - r.width - MENU_MARGIN)),
+      y: Math.max(MENU_MARGIN, Math.min(y, window.innerHeight - r.height - MENU_MARGIN))
+    }
+    tabMenuReady.value = true
+  })
+}
+
+function closeTabMenu() {
+  tabMenuVisible.value = false
+  tabMenuReady.value = false
+  tabMenuKey.value = ''
 }
 
 function onMenuCopy() {
@@ -880,37 +980,97 @@ function onMenuSelectAll() {
   }
 }
 
-function closeTab(key) {
-  if (takeover.value.busyKeys?.includes(key)) { ElMessage.warning('请先停止此终端的 AI 任务'); return }
-  const tab = tabs.value.find(t => t.key === key)
-  if (!tab) return
-  tab._offData?.()
-  tab._offClose?.()
-  ignoreSessionError(api.terminalClose(tab.termId))
-  if (tab._resize) window.removeEventListener('resize', tab._resize)
-  const term = terms.get(key)
-  if (term) term.dispose()
-  terms.delete(key)
-  fitAddons.delete(key)
-  tabs.value = tabs.value.filter(t => t.key !== key)
-  if (activeKey.value === key) {
-    activeKey.value = tabs.value.length ? tabs.value[tabs.value.length - 1].key : ''
+let groupOpenToken = 0
+
+function closeTabKeys(keys) {
+  if (!keys.length) return
+  groupOpenToken++ // 若正处于整组批量打开中，取消后续未建标签
+  const busy = new Set(takeover.value.busyKeys || [])
+  let skippedBusy = 0
+  const toClose = new Set()
+  for (const key of keys) {
+    if (busy.has(key)) { skippedBusy++; continue }
+    const tab = tabs.value.find(t => t.key === key)
+    if (!tab) continue
+    tab._offData?.()
+    tab._offClose?.()
+    ignoreSessionError(api.terminalClose(tab.termId))
+    if (tab._resize) window.removeEventListener('resize', tab._resize)
+    const term = terms.get(key)
+    if (term) term.dispose()
+    terms.delete(key)
+    fitAddons.delete(key)
+    toClose.add(key)
   }
-  // 同步网格下减少一格，其余格子的所属行列会变化，需要重新 fit
-  refitAll()
+  if (toClose.size) {
+    tabs.value = tabs.value.filter(t => !toClose.has(t.key))
+    if (!tabs.value.some(t => t.key === activeKey.value)) {
+      activeKey.value = tabs.value.length ? tabs.value[tabs.value.length - 1].key : ''
+    }
+    refitAll()
+    if (activeKey.value) nextTick(() => focusTerm(activeKey.value))
+  }
+  if (skippedBusy > 0) {
+    ElMessage.warning(toClose.size ? `已跳过 ${skippedBusy} 个正在执行 AI 任务的终端` : '请先停止正在执行 AI 任务的终端')
+  }
 }
 
-function addTab() {
+function closeTab(key) {
+  if (takeover.value.busyKeys?.includes(key)) { ElMessage.warning('请先停止此终端的 AI 任务'); return }
+  closeTabKeys([key])
+}
+
+function onTabMenuCloseSelf() {
+  const key = tabMenuKey.value
+  closeTabMenu()
+  if (key) closeTab(key)
+}
+function onTabMenuCloseLeft() {
+  const idx = tabMenuIndex.value
+  closeTabMenu()
+  if (idx <= 0) return
+  closeTabKeys(tabs.value.slice(0, idx).map(t => t.key))
+}
+function onTabMenuCloseRight() {
+  const idx = tabMenuIndex.value
+  closeTabMenu()
+  if (idx < 0 || idx >= tabs.value.length - 1) return
+  closeTabKeys(tabs.value.slice(idx + 1).map(t => t.key))
+}
+function onTabMenuCloseAll() {
+  closeTabMenu()
+  closeTabKeys(tabs.value.map(t => t.key))
+}
+
+async function addTab() {
+  await loadServers()
   if (!servers.value.length) { ElMessage.warning('请先在服务器列表添加服务器'); return }
-  if (route.query.serverId && servers.value.some(s => s.id === route.query.serverId)) {
-    openNew(route.query.serverId)
-  } else {
-    if (!servers.value.some(s => s.id === selectedServer.value)) selectedServer.value = ''
-    dialogVisible.value = true
+  if (!servers.value.some(s => s.id === selectedServer.value)) selectedServer.value = ''
+  if (!groupOptions.value.some(g => g.id === selectedGroup.value)) {
+    selectedGroup.value = groupOptions.value[0]?.id || ''
   }
+  dialogVisible.value = true
 }
 
 async function confirmAdd() {
+  if (dialogMode.value === 'group') {
+    const grp = currentGroupOption.value
+    if (!grp || !grp.servers.length) { ElMessage.warning('请选择包含服务器的分组'); return }
+    const batch = [...grp.servers]
+    const groupName = grp.name
+    dialogVisible.value = false
+    const token = ++groupOpenToken
+    let opened = 0
+    for (const sv of batch) {
+      if (token !== groupOpenToken) break
+      await openNew(sv.id)
+      opened++
+    }
+    if (token === groupOpenToken && opened > 0) {
+      ElMessage.success(`已发起打开分组「${groupName}」的 ${opened} 台服务器终端`)
+    }
+    return
+  }
   if (!selectedServer.value) { ElMessage.warning('请选择服务器'); return }
   dialogVisible.value = false
   openNew(selectedServer.value)
@@ -979,6 +1139,7 @@ onActivated(async () => {
 // （输出仍在写入缓冲区，渲染由 xterm 的可见性暂停/恢复机制接管），
 // 这里只摘掉不该跨页面生效的全局监听。
 onDeactivated(() => {
+  groupOpenToken++
   closePicker(false)
   unbindGlobalListeners()
   closeMenu()
@@ -1035,6 +1196,7 @@ function onGlobalKeydown(ev) {
           @dragend="draggedTab = ''"
           :class="{active: activeKey === t.key, locked: false}"
           @click="activateTab(t.key)"
+          @contextmenu.prevent.stop="openTabMenu($event, t.key)"
         >
           <span class="tab-title">{{ t.title }}</span>
           <el-icon v-if="t.connected === false" class="tab-off" title="会话已断开"><WarningFilled /></el-icon>
@@ -1068,12 +1230,43 @@ function onGlobalKeydown(ev) {
     </div>
 
     <div class="term-main">
-      <!-- 终端区域：单窗口叠层 或 同步 2×2 网格 -->
-      <div class="term-body" :class="{sync: syncMode, takeover: takeoverFull}">
-        <div v-if="tabs.length" class="terminal-zoom" role="group" aria-label="终端缩放" @mousedown.stop @click.stop>
-          <button type="button" aria-label="缩小终端字体" title="缩小终端字体" @click="zoomTerminal(-10)" :disabled="terminalZoom <= 50">−</button>
-          <span aria-live="polite">{{ terminalZoom }}%</span>
-          <button type="button" aria-label="放大终端字体" title="放大终端字体" @click="zoomTerminal(10)" :disabled="terminalZoom >= 200">+</button>
+      <!-- 终端区域：单窗口叠层 或 同步网格（超过 4 个支持自定义几行几列） -->
+      <div class="term-body" :class="{sync: syncMode, 'custom-grid': useCustomSyncGrid, takeover: takeoverFull}" :style="syncGridStyle">
+        <div v-if="tabs.length" class="terminal-controls" @mousedown.stop @click.stop>
+          <div v-if="useCustomSyncGrid" class="sync-grid-form" role="group" aria-label="同步网格行列" @keydown.stop>
+            <label class="sync-dim">
+              <input
+                type="number"
+                min="1"
+                max="8"
+                :value="syncRowsInput"
+                aria-label="行数"
+                @input="onSyncRowsInput"
+                @blur="normalizeSyncGrid"
+                @keydown.enter="normalizeSyncGrid"
+              />
+              <span>行</span>
+            </label>
+            <span class="sync-x">×</span>
+            <label class="sync-dim">
+              <input
+                type="number"
+                min="1"
+                max="8"
+                :value="syncColsInput"
+                aria-label="列数"
+                @input="onSyncColsInput"
+                @blur="normalizeSyncGrid"
+                @keydown.enter="normalizeSyncGrid"
+              />
+              <span>列</span>
+            </label>
+          </div>
+          <div class="terminal-zoom" role="group" aria-label="终端缩放">
+            <button type="button" aria-label="缩小终端字体" title="缩小终端字体" @click="zoomTerminal(-10)" :disabled="terminalZoom <= 50">−</button>
+            <span aria-live="polite">{{ terminalZoom }}%</span>
+            <button type="button" aria-label="放大终端字体" title="放大终端字体" @click="zoomTerminal(10)" :disabled="terminalZoom >= 200">+</button>
+          </div>
         </div>
         <!-- AI 接管的视觉提示：纯覆盖层（pointer-events 默认穿透），
              不占布局、不改变终端尺寸，因此不需要重新 fit。 -->
@@ -1244,17 +1437,70 @@ function onGlobalKeydown(ev) {
       </div>
     </div>
 
+    <!-- 标签页右键菜单：关闭当前 / 关闭左侧 / 关闭右侧 / 关闭全部 -->
+    <div v-if="tabMenuVisible" class="ctx-mask" @click="closeTabMenu" @contextmenu.prevent="closeTabMenu"></div>
+    <div
+      v-if="tabMenuVisible"
+      ref="tabMenuEl"
+      class="ctx-menu"
+      :class="{ready: tabMenuReady}"
+      :style="{left: tabMenuPos.x + 'px', top: tabMenuPos.y + 'px'}"
+    >
+      <div class="ctx-item" :class="{disabled: tabMenuBusy}" @click="!tabMenuBusy && onTabMenuCloseSelf()">
+        <el-icon><Close /></el-icon>关闭本窗口
+      </div>
+      <div class="ctx-item" :class="{disabled: tabMenuIndex <= 0}" @click="tabMenuIndex > 0 && onTabMenuCloseLeft()">
+        <el-icon><DArrowLeft /></el-icon>关闭左侧窗口
+      </div>
+      <div class="ctx-item" :class="{disabled: tabMenuIndex < 0 || tabMenuIndex >= tabs.length - 1}" @click="tabMenuIndex >= 0 && tabMenuIndex < tabs.length - 1 && onTabMenuCloseRight()">
+        <el-icon><DArrowRight /></el-icon>关闭右侧窗口
+      </div>
+      <div class="ctx-item" :class="{disabled: !tabs.length}" @click="tabs.length && onTabMenuCloseAll()">
+        <el-icon><CircleClose /></el-icon>关闭全部窗口
+      </div>
+    </div>
+
     <el-dialog :close-on-click-modal="false" :close-on-press-escape="false"
       v-model="dialogVisible"
-      title="选择服务器"
+      title="新建终端"
       width="min(630px,95vw)"
       append-to-body
       @closed="closeMenu"
     >
-      <GroupedServerSelect v-model="selectedServer" placeholder="选择服务器" style="width: 100%" :servers="servers" />
+      <el-radio-group v-model="dialogMode" size="small" class="dialog-mode-tabs">
+        <el-radio-button value="single">连接单台服务器</el-radio-button>
+        <el-radio-button value="group">打开整组服务器</el-radio-button>
+      </el-radio-group>
+
+      <div v-if="dialogMode === 'single'" class="dialog-body">
+        <GroupedServerSelect v-model="selectedServer" placeholder="选择服务器" style="width: 100%" :servers="servers" />
+      </div>
+
+      <div v-else class="dialog-body">
+        <el-select v-model="selectedGroup" placeholder="选择服务器分组" style="width: 100%">
+          <el-option v-for="g in groupOptions" :key="g.id" :label="`${g.name} (${g.servers.length} 台)`" :value="g.id">
+            <span class="grp-opt">
+              <i class="grp-dot" :style="{background: g.color || 'var(--blue)'}" />
+              <span>{{ g.name }}</span>
+              <span class="grp-count">{{ g.servers.length }} 台</span>
+            </span>
+          </el-option>
+        </el-select>
+        <div v-if="currentGroupOption" class="grp-preview">
+          <div class="grp-preview-tip">将一次性打开以下 {{ currentGroupOption.servers.length }} 台服务器终端：</div>
+          <div class="grp-preview-tags">
+            <el-tag v-for="sv in currentGroupOption.servers" :key="sv.id" size="small" effect="plain">
+              {{ sv.name }} ({{ sv.host }})
+            </el-tag>
+          </div>
+        </div>
+      </div>
+
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmAdd">连接</el-button>
+        <el-button type="primary" @click="confirmAdd">
+          {{ dialogMode === 'group' && currentGroupOption ? `打开整组 (${currentGroupOption.servers.length} 台)` : '连接' }}
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -1373,12 +1619,59 @@ function onGlobalKeydown(ev) {
   position: relative;
   min-height: 0;
 }
-/* 悬浮在终端内部，不参与布局；配色跟随终端而非浅色页面按钮。 */
-.terminal-zoom {
+/* 悬浮在终端右上角：同步自定义行列栏（>4窗） + 缩放胶囊，不参与布局 */
+.terminal-controls {
   position: absolute;
   top: 8px;
   right: 18px;
   z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+.sync-grid-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--terminal-fg) 24%, transparent);
+  border-radius: 7px;
+  background: var(--terminal-bg);
+  color: var(--terminal-fg);
+  box-shadow: 0 2px 8px #0003;
+  font: 11px/1 Consolas, monospace;
+}
+.sync-dim {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.sync-dim input {
+  width: 30px;
+  height: 19px;
+  padding: 0 2px;
+  border: 1px solid color-mix(in srgb, var(--terminal-fg) 28%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--terminal-fg) 8%, var(--terminal-bg));
+  color: var(--terminal-fg);
+  font: 11px/1 Consolas, monospace;
+  text-align: center;
+  outline: none;
+}
+.sync-dim input:focus {
+  border-color: var(--terminal-accent);
+}
+.sync-dim input::-webkit-inner-spin-button,
+.sync-dim input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.sync-x {
+  opacity: 0.65;
+}
+.terminal-zoom {
   display: inline-flex;
   align-items: center;
   height: 26px;
@@ -1971,8 +2264,8 @@ function onGlobalKeydown(ev) {
   pointer-events: auto;
 }
 
-/* 同步模式：2×2 网格。每格固定 1/4 大小（grid-auto-rows 固定行高），
-   超过 4 个终端时外层出现滚动条，而不是把格子压小 */
+/* 同步模式：默认 2×2 网格；超过 4 个终端时可由右上角悬浮控件自定义行列，
+   超出可视区时外层出现滚动条，而不是把格子压小 */
 .term-body.sync {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1981,6 +2274,10 @@ function onGlobalKeydown(ev) {
   padding: 8px;
   overflow-y: auto;
   overflow-x: hidden;
+}
+.term-body.sync.custom-grid {
+  grid-template-columns: repeat(var(--sync-cols, 2), minmax(0, 1fr));
+  grid-auto-rows: calc((100% - (var(--sync-rows, 2) - 1) * 8px) / var(--sync-rows, 2));
 }
 .term-body.sync .term-pane {
   position: relative;
@@ -2122,5 +2419,47 @@ function onGlobalKeydown(ev) {
   margin-left: auto;
   font-size: 11px;
   color: var(--ink-3);
+}
+.dialog-mode-tabs {
+  margin-bottom: 14px;
+}
+.dialog-body {
+  min-height: 44px;
+}
+.grp-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.grp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.grp-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.grp-preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.grp-preview-tip {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+.grp-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 150px;
+  overflow-y: auto;
 }
 </style>

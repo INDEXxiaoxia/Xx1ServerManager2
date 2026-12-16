@@ -39,13 +39,40 @@ function getServerGroupColor(server) {
   return groupColorOf(groups.value, groupIdOf(server))
 }
 
+function normPath(p) {
+  const s = String(p || '').replace(/[\\/]+/g, '/').replace(/\/+$/, '')
+  return /^[a-zA-Z]:/.test(s) ? s.toLowerCase() : s
+}
+
+function isFileCompleted(file) {
+  // 仅检查该条选入项自己实际发起过的那一批上传任务，避免旧历史误删新重选的同路径文件，
+  // 同时也严格校验目标服务器全部完成后才判定为“已上传完成”。
+  if (file.batchSessionId && file.targetServerIds?.length) {
+    if (store.uploadSessionId !== file.batchSessionId) return false
+    const byPath = Object.values(store.uploadTasks || {}).filter(t => normPath(t.localPath) === normPath(file.path))
+    if (byPath.length < file.targetServerIds.length) return false
+    const statusByServer = new Map(byPath.map(t => [t.serverId, t.status]))
+    return file.targetServerIds.every(sid => statusByServer.get(sid) === 'success')
+  }
+  if (file.transferTaskIds?.length) {
+    const taskMap = new Map((transfers.tasks || []).map(t => [t.id, t]))
+    const matched = file.transferTaskIds.map(id => taskMap.get(id)).filter(Boolean)
+    return matched.length === file.transferTaskIds.length && matched.every(t => t.status === 'success')
+  }
+  return false
+}
+
 async function pickFile(directory = false) {
   try {
     const paths = await api.selectUploadPaths(directory)
-    const existing = new Set(localFiles.value.map(file => file.path))
+    if (!Array.isArray(paths) || !paths.length) return
+    // 选入新文件/目录时，自动清理此前已上传完成的旧文件，保留未上传或失败/上传中的项
+    localFiles.value = localFiles.value.filter(file => !isFileCompleted(file))
+    const existing = new Set(localFiles.value.map(file => normPath(file.path)))
     for (const path of paths) {
-      if (existing.has(path)) continue
-      existing.add(path)
+      const key = normPath(path)
+      if (existing.has(key)) continue
+      existing.add(key)
       localFiles.value.push({path, name: path.split(/[\\/]/).pop() || path, directory})
     }
   } catch (error) { ElMessage.error(String(error)) }
@@ -62,17 +89,35 @@ async function start() {
   if (!remoteDir.value) { ElMessage.warning('请输入远程目录'); return }
   try {
     if (localFiles.value.some(f=>f.directory)) {
-      await transfers.addPaths(selectedServers.value,localFiles.value.map(f=>f.path),remoteDir.value)
+      const beforeIds = new Set((transfers.tasks || []).map(t => t.id))
+      await transfers.addPaths(selectedServers.value, localFiles.value.map(f=>f.path), remoteDir.value)
+      const added = (transfers.tasks || []).filter(t => !beforeIds.has(t.id))
+      for (const f of localFiles.value) {
+        const prefix = normPath(f.path)
+        const ids = added.filter(t => {
+          const lp = normPath(t.localPath)
+          return lp === prefix || (f.directory && lp.startsWith(prefix + '/'))
+        }).map(t => t.id)
+        f.transferTaskIds = ids
+        f.batchSessionId = ''
+        f.targetServerIds = []
+      }
       ElMessage.success('已加入上传任务')
       return
     }
+    const targetIds = selectedServers.value.map(s => s.id)
     store.beginUpload()
     const sid = await api.startBatchUpload(
-      selectedServers.value.map(s => s.id),
+      targetIds,
       localFiles.value.map(f => f.path),
       remoteDir.value
     )
     store.setUploadSession(sid)
+    for (const f of localFiles.value) {
+      f.batchSessionId = sid
+      f.targetServerIds = [...targetIds]
+      f.transferTaskIds = []
+    }
     ElMessage.success('上传任务已启动')
   } catch (e) {
     store.pendingUpload = false; store.uploadRunning = false; store.earlyUpload = []

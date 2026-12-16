@@ -18,7 +18,7 @@ const store = useBatchStore()
 const selectedServers = computed(() => props.selectedServers || [])
 
 const presets = ref([])
-const presetSelected = ref(null)
+const presetSelected = ref('')
 const history = ref([])
 const groups = ref([])
 
@@ -37,6 +37,9 @@ const running = computed(() => store.executeRunning)
 
 async function load() {
   presets.value = await api.listPresetCommands()
+  if (presetSelected.value && !presets.value.some(p => p.id === presetSelected.value)) {
+    presetSelected.value = ''
+  }
   history.value = await api.getCommandHistory(20)
   groups.value = await api.listGroups()
 }
@@ -46,7 +49,9 @@ function getServerGroupColor(server) {
   return groupColorOf(groups.value, groupIdOf(server))
 }
 
-function usePreset(p) {
+function usePreset(id) {
+  if (!id) return
+  const p = presets.value.find(x => x.id === id)
   if (p) store.executeCommand = p.command
 }
 
@@ -94,8 +99,13 @@ watch(running, (v, old) => {
             </div>
             <el-form label-width="90px" class="mt-12">
               <el-form-item label="预设命令">
-                <el-select v-model="presetSelected" placeholder="选择预设命令填充" clearable style="width: 100%" @change="p => p && usePreset(p)">
-                  <el-option v-for="p in presets" :key="p.id" :label="`${p.name} - ${p.command}`" :value="p" />
+                <el-select v-model="presetSelected" placeholder="选择预设命令填充" clearable style="width: 100%" @change="usePreset">
+                  <el-option v-for="p in presets" :key="p.id" :label="p.name" :value="p.id">
+                    <div class="preset-opt">
+                      <span class="preset-opt-name">{{ p.name }}</span>
+                      <span class="preset-opt-cmd mono">{{ p.command }}</span>
+                    </div>
+                  </el-option>
                 </el-select>
               </el-form-item>
               <el-form-item label="执行命令">
@@ -203,4 +213,21 @@ watch(running, (v, old) => {
   overflow-y: auto;
 }
 .output-text.err { color: var(--err-fg); }
+.preset-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.preset-opt-name {
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.preset-opt-cmd {
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 </style>

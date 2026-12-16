@@ -20,6 +20,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) >= 2 && os.Args[1] == "--pick-folders" {
+		if e := runFolderPickerHelper(); e != nil {
+			println(e.Error())
+			os.Exit(1)
+		}
+		return
+	}
 	// Create an instance of the app structure
 	app := NewApp()
 	geometry := loadWindowGeometry()
